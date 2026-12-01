@@ -21,6 +21,10 @@ int main(int argc, char **argv){
     //initialize diplay and main matrix to be used
     ALLEGRO_DISPLAY* display = nullptr;
     ALLEGRO_BITMAP* main_card_array[DECK_SIZE] = {};
+    int int_card_array[DECK_SIZE] = {};
+    for (int i = 0; i < DECK_SIZE; i++){
+        int_card_array[i] = i;
+    }
 
 
     //make sure allegro initializes
@@ -40,11 +44,10 @@ int main(int argc, char **argv){
 
     //create the title screen
     if (title_screen(event_queue, ev) == 1){
-        al_destroy_event_queue(event_queue);
-        al_destroy_display(display);
-        return 0;
+        end_game(display, main_card_array, event_queue, false);
     }
 
+    shuffle_cards(main_card_array, int_card_array);
     /*****************************END OF SETUP******************************/
 
     /*****************************START OF RUNNING LOOP*******************************/
@@ -58,11 +61,8 @@ int main(int argc, char **argv){
         //check for display close
         if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE) {
             running = false;
-            al_destroy_event_queue(event_queue);
-            al_destroy_display(display);
-            return 0;
+            end_game(display, main_card_array, event_queue, false);
         }
-
 
         //show frame
         al_flip_display();
@@ -70,5 +70,6 @@ int main(int argc, char **argv){
     }
     /******************************END OF RUNNIG LOOP*******************************/
 
+    end_game(display, main_card_array, event_queue, false);
     return 0;
 }

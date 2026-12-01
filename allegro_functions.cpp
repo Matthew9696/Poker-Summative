@@ -72,7 +72,21 @@ int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev){
             return 0;
         }
         else if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
-            return 1;
         }
     }
+}
+
+//function that ends the code
+void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_EVENT_QUEUE *event_queue, bool error){
+    for(int i = 0; i < DECK_SIZE; i++){
+        if (main_card_array[i]){
+            al_destroy_bitmap(main_card_array[i]);
+        }
+    }
+    al_destroy_display(display);
+    al_destroy_event_queue(event_queue);
+    if(error){
+        exit(1);
+    }
+    else{exit(0);}
 }
