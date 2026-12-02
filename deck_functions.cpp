@@ -13,7 +13,7 @@
 
 
 //function to import the card bitmaps into an array
-void import_cards(ALLEGRO_BITMAP* main_card_array[DECK_SIZE]){
+void import_cards(ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_BITMAP* calc_card_array[CARD_SUITS][CARD_RANKS]){
 
     //create exact names for the files
     const char* ranks[] = {
@@ -31,9 +31,10 @@ void import_cards(ALLEGRO_BITMAP* main_card_array[DECK_SIZE]){
             snprintf(card, sizeof(card), "cards/%s_of_%s.png", ranks[j], suits[i]);
             int card_index = j * CARD_SUITS + i;
             main_card_array[card_index] = al_load_bitmap(card);
+            calc_card_array[i][j] = al_load_bitmap(card);
 
             //if a card fails to import, print it in the terminal.
-            if (!main_card_array[card_index]) {
+            if (!main_card_array[card_index]){
                 printf("Failed to load card image: %s\n", card);
             }
         }
@@ -58,11 +59,15 @@ void shuffle_cards(ALLEGRO_BITMAP* deck[DECK_SIZE], int int_deck[DECK_SIZE]){
 }
 
 //deal cards to the correct ammount of players and take them out of the main deck
-void deal_cards(Players player[], int deck[DECK_SIZE]){
+void deal_cards(Players player[], Community &community, int deck[DECK_SIZE], int &card_pointer){
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
         player[i].card1_index = deck[i];
         card_pointer++;
         player[i].card2_index = deck[i+1];
+        card_pointer++;
+    }
+    for (int i = 0; i < 5; i++){
+        community.card_index[i] = deck[card_pointer];
         card_pointer++;
     }
 }

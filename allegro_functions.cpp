@@ -68,25 +68,82 @@ int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev){
     while (true){
         al_wait_for_event(event_queue, &ev);
         if (button_pressed(ev, 1080, 500, 1480, 800)){
-            printf("button pressed");
             return 0;
         }
         else if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+            return 1;
         }
     }
 }
 
 //function that ends the code
-void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_EVENT_QUEUE *event_queue, bool error){
+void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_BITMAP* calc_card_array[CARD_SUITS][CARD_RANKS], ALLEGRO_EVENT_QUEUE *event_queue, bool error){
+    
+    //destroy all bitmaps, display, and event queue
     for(int i = 0; i < DECK_SIZE; i++){
         if (main_card_array[i]){
             al_destroy_bitmap(main_card_array[i]);
         }
     }
+    for(int i = 0; i < CARD_SUITS; i++){
+        for(int j = 0; j < CARD_RANKS; j++){
+            if (calc_card_array[i][j]){
+                al_destroy_bitmap(calc_card_array[i][j]);
+            }
+        }
+    }
+    al_destroy_bitmap(card_back);
     al_destroy_display(display);
     al_destroy_event_queue(event_queue);
-    if(error){
-        exit(1);
-    }
+
+    //if there was an error, exit with an error code, otherwise exit normally
+    if(error){exit(1);}
     else{exit(0);}
+}
+
+//show hands on screen
+void display_hands(Players players[], Community community, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_BITMAP* card_back, int round){
+
+    //Player's hand
+    al_draw_scaled_rotated_bitmap(main_card_array[players[0].card1_index], 81.5f, 243.0f, 1255.0f, 1300.0f, 1.0f, 1.0f, -0.096f, 0);
+    al_draw_scaled_rotated_bitmap(main_card_array[players[0].card2_index], 81.5f, 243.0f, 1305.0f, 1300.0f, 1.0f, 1.0f, 0.096f, 0);
+
+    //bots' hands
+
+    //bot 1
+    al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 400.0+(163/3.0f), 1000.0f, 0.8f, 0.8f, -0.096f, 0);
+    al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 400.0-(163/3.0f), 1000.0f, 0.8f, 0.8f, 0.096f, 0);
+
+    //bot 2
+    al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 2160.0+(163/3.0f), 1000.0f, 0.8f, 0.8f, -0.096f, 0);
+    al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 2160.0-(163/3.0f), 1000.0f, 0.8f, 0.8f, 0.096f, 0);
+
+    //bot 3
+    al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 2000.0+(163/3.0f), 400.0f, 0.8f, 0.8f, -0.096f, 0);
+    al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 2000.0-(163/3.0f), 400.0f, 0.8f, 0.8f, 0.096f, 0);
+
+    //bot 4
+    al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 560.0+(163/3.0f), 400.0f, 0.8f, 0.8f, -0.096f, 0);
+    al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 560.0-(163/3.0f), 400.0f, 0.8f, 0.8f, 0.096f, 0);
+
+    //flop
+    if (round >= 1){
+        al_draw_scaled_bitmap(main_card_array[community.card_index[0]], 0.0f, 0.0f, 163.0f, 243.0f, 830.0f, 550.0f, 163.0f, 243.0f, 0);
+        al_draw_scaled_bitmap(main_card_array[community.card_index[1]], 0.0f, 0.0f, 163.0f, 243.0f, 1010.0f, 550.0f, 163.0f, 243.0f, 0);
+        al_draw_scaled_bitmap(main_card_array[community.card_index[2]], 0.0f, 0.0f, 163.0f, 243.0f, 1190.0f, 550.0f, 163.0f, 243.0f, 0);
+    }
+
+    //turn
+    if (round >= 2){
+        al_draw_scaled_bitmap(main_card_array[community.card_index[3]], 0.0f, 0.0f, 163.0f, 243.0f, 1370.0f, 550.0f, 163.0f, 243.0f, 0);
+    }
+
+    //river
+    if (round >= 3){
+        al_draw_scaled_bitmap(main_card_array[community.card_index[4]], 0.0f, 0.0f, 163.0f, 243.0f, 1550.0f, 550.0f, 163.0f, 243.0f, 0);
+    }
+}
+
+void display_background(void){
+    al_draw_filled_ellipse(1280.0f, 1080.0f, 1280.0f, 1080.0f, al_map_rgb(20, 80, 20));
 }

@@ -12,29 +12,42 @@ int main(int argc, char **argv){
 
     /*****************************SETUP*********************************/
 
-    //random time
-    srand(time(NULL));
-
-    //players struct
-    Players players[NUMBER_OF_PLAYERS];
-
-    //initialize diplay and main matrix to be used
-    ALLEGRO_DISPLAY* display = nullptr;
-    ALLEGRO_BITMAP* main_card_array[DECK_SIZE] = {};
-    int int_card_array[DECK_SIZE] = {};
-    for (int i = 0; i < DECK_SIZE; i++){
-        int_card_array[i] = i;
-    }
-
-
     //make sure allegro initializes
+    ALLEGRO_DISPLAY* display = nullptr;
     if (!initialize_allegro(display)) {
         printf("Error initializing allegro.\n");
         return 0;
     }
 
+    //random time
+    srand(time(NULL));
+
+    //players struct
+    Players players[NUMBER_OF_PLAYERS];
+    Community community;
+    int card_pointer = 0;
+    int round = 0;
+    //initialize diplay and main matrix to be used
+
+    al_set_new_bitmap_flags(ALLEGRO_MIN_LINEAR | ALLEGRO_MAG_LINEAR);
+    ALLEGRO_BITMAP* main_card_array[DECK_SIZE] = {};
+    ALLEGRO_BITMAP* calc_card_array[CARD_SUITS][CARD_RANKS] = {};
+    ALLEGRO_BITMAP* card_back = nullptr;
+
+    int int_card_array[DECK_SIZE] = {};
+    for (int i = 0; i < DECK_SIZE; i++){
+        int_card_array[i] = i;
+    }
+
+    card_back = al_load_bitmap("cards/card_back.png");
+    if (!card_back) {
+        printf("Failed to load card back image: cards/card_back.png\n");
+        al_destroy_display(display);
+        return 1;
+    }
+
     //importing the card bitmaps into the matrix
-    import_cards(main_card_array);
+    import_cards(main_card_array, calc_card_array);
 
     //create event queue
     ALLEGRO_EVENT_QUEUE *event_queue = al_create_event_queue();
@@ -44,24 +57,28 @@ int main(int argc, char **argv){
 
     //create the title screen
     if (title_screen(event_queue, ev) == 1){
-        end_game(display, main_card_array, event_queue, false);
+        end_game(display, card_back, main_card_array, calc_card_array, event_queue, false);
     }
 
     shuffle_cards(main_card_array, int_card_array);
+    deal_cards(players, community, int_card_array, card_pointer);
     /*****************************END OF SETUP******************************/
 
     /*****************************START OF RUNNING LOOP*******************************/
     bool running = true;
+
     while (running){
 
         //clear to background and wait for event
         al_clear_to_color(bgColour);
         al_wait_for_event(event_queue, &ev);
-
+        display_background();
+        display_hands(players, community, main_card_array, card_back, round);
+    
         //check for display close
         if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE) {
             running = false;
-            end_game(display, main_card_array, event_queue, false);
+            end_game(display, card_back, main_card_array, calc_card_array, event_queue, false);
         }
 
         //show frame
@@ -70,6 +87,6 @@ int main(int argc, char **argv){
     }
     /******************************END OF RUNNIG LOOP*******************************/
 
-    end_game(display, main_card_array, event_queue, false);
+    end_game(display, card_back, main_card_array, calc_card_array, event_queue, false);
     return 0;
 }
