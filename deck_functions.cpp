@@ -61,10 +61,8 @@ void shuffle_cards(ALLEGRO_BITMAP* deck[DECK_SIZE], int int_deck[DECK_SIZE]){
 //deal cards to the correct ammount of players and take them out of the main deck
 void deal_cards(Players player[], Community &community, int deck[DECK_SIZE], int &card_pointer){
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-        player[i].card1_index = deck[i];
-        card_pointer++;
-        player[i].card2_index = deck[i+1];
-        card_pointer++;
+        player[i].card1_index = deck[card_pointer++];
+        player[i].card2_index = deck[card_pointer++];
     }
     for (int i = 0; i < 5; i++){
         community.card_index[i] = deck[card_pointer];

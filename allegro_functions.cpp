@@ -57,11 +57,13 @@ bool button_pressed(ALLEGRO_EVENT event, int button_x, int button_y, int button_
 }
 
 //start the game on the main screen
-int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev){
+int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font){
     
-    //set screen and create boxes for buttons
+    //set screen and create the start buttons
     al_clear_to_color(bgColour);
-    al_draw_filled_rectangle(1080, 500, 1480, 800, al_map_rgb(0, 0, 0));
+    al_draw_filled_rounded_rectangle(1080, 580, 1480, 800, 30, 30, al_map_rgb(0,0,128));
+
+    al_draw_text(font, al_map_rgb(255, 255, 255), 1280, 650, ALLEGRO_ALIGN_CENTRE, "Start Game");
     al_flip_display();
 
     //check to see if the button is pressed or if the display is closed
@@ -145,5 +147,13 @@ void display_hands(Players players[], Community community, ALLEGRO_BITMAP* main_
 }
 
 void display_background(void){
-    al_draw_filled_ellipse(1280.0f, 1080.0f, 1280.0f, 1080.0f, al_map_rgb(20, 80, 20));
+    //community cards background
+    al_draw_filled_ellipse(1280.0f, 671.5f, 630.0f, 210.0f, al_map_rgb(23,55,23));
+
+    //boxes beside player and bots
+    al_draw_filled_rounded_rectangle(880.0f, 1150.0f, 1185.0f, 1300.0f, 10.0f, 10.0f, al_map_rgb(23,55,23));
+    al_draw_filled_rounded_rectangle(80.0f, 880.0f, 324.0f, 1000.0f, 8.0f, 8.0f, al_map_rgb(23,55,23));
+    al_draw_filled_rounded_rectangle(2084.0f, 880.0f, 2328.0f, 1000.0f, 8.0f, 8.0f, al_map_rgb(23,55,23));
+    al_draw_filled_rounded_rectangle(1924.0f, 280.0f, 2168.0f, 400.0f, 8.0f, 8.0f, al_map_rgb(23,55,23));
+    al_draw_filled_rounded_rectangle(240.0f, 280.0f, 484.0f, 400.0f, 8.0f, 8.0f, al_map_rgb(23,55,23));
 }
