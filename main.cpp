@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include <math.h>
+#include <stdlib.h>
 #include <allegro5/allegro.h>
 #include <allegro5/allegro_image.h>
 #include <allegro5/allegro_ttf.h>
@@ -39,6 +39,14 @@ int main(int argc, char **argv){
         return 1;
     }
 
+    ALLEGRO_FONT* player_font = al_load_ttf_font("assets/jersey 93.ttf", 75, 0);
+    if (!player_font) {
+        printf("Failed to load player chip font: assets/jersey 93.ttf\n");
+        al_destroy_font(font);
+        al_destroy_display(display);
+        return 1;
+    }
+
     //random time
     srand(time(NULL));
 
@@ -58,6 +66,7 @@ int main(int argc, char **argv){
     card_back = al_load_bitmap("cards/card_back.png");
     if (!card_back) {
         printf("Failed to load card back image: cards/card_back.png\n");
+        al_destroy_font(player_font);
         al_destroy_font(font);
         al_destroy_display(display);
         return 1;
@@ -73,9 +82,20 @@ int main(int argc, char **argv){
     al_register_event_source(event_queue, al_get_mouse_event_source());
 
     //create the title screen
-    if (title_screen(event_queue, ev, font) == 1){
-        al_destroy_font(font);
-        end_game(display, card_back, main_card_array, event_queue, false);
+
+    int option_selected = title_screen(event_queue, ev, font);
+    if (option_selected == 0){
+        end_game(display, card_back, main_card_array, event_queue, player_font, font, false);
+    }
+    else if (option_selected == 1){
+        //start game
+    }
+    else if (option_selected == 2){
+        //option menu
+        if(option_screen(event_queue, ev, font) == 2){
+            end_game(display, card_back, main_card_array, event_queue, player_font, font, false);
+            return 0;
+        }
     }
 
     shuffle_cards(main_card_array, int_card_array);
@@ -90,26 +110,34 @@ int main(int argc, char **argv){
         //clear to background and wait for event
         al_clear_to_color(bgColour);
         al_wait_for_event(event_queue, &ev);
-        display_background();
+        display_background(font);
         display_hands(players, community, main_card_array, card_back, round);
-        display_chips(players, font);
-        call_button(event_queue, ev, font);
-        fold_button(event_queue, ev, font);
+        display_chips(players, font, player_font);
     
         //check for display close
         if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE) {
             running = false;
-            al_destroy_font(font);
-            end_game(display, card_back, main_card_array, event_queue, false);
+            end_game(display, card_back, main_card_array, event_queue, player_font, font, false);
         }
 
+        if (button_pressed(ev, 2120, 1310, 2320, 1420)){
+            //output for the call button being pressed, will be replaced with the actual logic later
+            printf("Call button pressed\n");
+        }
+
+        if (button_pressed(ev, 2340, 1310, 2540, 1420)){
+            printf("Fold button pressed\n");
+        }
+
+        if (button_pressed(ev, 1900, 1310, 2100, 1420)){
+            printf("Raise button pressed\n");
+        }
         //show frame
         al_flip_display();
 
     }
     /******************************END OF RUNNIG LOOP*******************************/
 
-    al_destroy_font(font);
-    end_game(display, card_back, main_card_array, event_queue, false);
+    end_game(display, card_back, main_card_array, event_queue, player_font, font, false);
     return 0;
 }

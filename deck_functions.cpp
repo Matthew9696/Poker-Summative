@@ -1,8 +1,6 @@
 //function to import the card bitmaps into an array
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
-#include <string.h>
 #include <allegro5/allegro.h>
 #include <allegro5/allegro_image.h>
 #include <allegro5/allegro_ttf.h>
@@ -62,13 +60,31 @@ void shuffle_cards(ALLEGRO_BITMAP* deck[DECK_SIZE], int int_deck[DECK_SIZE]){
 void deal_cards(Players player[], Community &community, int deck[DECK_SIZE], int &card_pointer){
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
         player[i].card1_index = card_pointer;
+        player[i].hand_values[0] = deck[card_pointer] % 13;
         card_pointer++;
         player[i].card2_index = card_pointer;
+        player[i].hand_values[1] = deck[card_pointer] % 13;
         card_pointer++;
+        
     }
     for (int i = 0; i < 5; i++){
         community.card_index[i] = card_pointer;
+        for (int j = 0; j < NUMBER_OF_PLAYERS; j++){
+            player[j].hand_values[i+2] = deck[card_pointer] % 13;
+        }
         card_pointer++;
+    }
+
+    for (int j = 0; j < NUMBER_OF_PLAYERS; j++){
+        for (int i = 0; i < 6; i++){
+            for (int k = 0; k < 7 - i - 1; k++){
+                if (player[j].hand_values[k] > player[j].hand_values[k + 1]){
+                    int temp = player[j].hand_values[k];
+                    player[j].hand_values[k] = player[j].hand_values[k + 1];
+                    player[j].hand_values[k + 1] = temp;
+                }
+            }
+        }
     }
 
     int chips = 1000;
@@ -78,7 +94,7 @@ void deal_cards(Players player[], Community &community, int deck[DECK_SIZE], int
 }
 
 //check the hand type of a player given their hand and the community cards
-int check_hand_type(int temp_card_array[52], Players player[], Community community, int player_index){
+int check_hand_type(int int_card_array[52], Players player[], Community community, int player_index){
     //variables
     int rank_counts[13] = {0};
     int suit_counts[4] = {0};
@@ -92,15 +108,19 @@ int check_hand_type(int temp_card_array[52], Players player[], Community communi
     int pairs = 0;
 
     //count the ranks and suits of the cards in the hand
-        int rank = temp_card_array[player[player_index].card1_index] % 13;
-        int suit = temp_card_array[player[player_index].card2_index] / 13;
+        int rank = int_card_array[player[player_index].card1_index] % 13;
+        int suit = int_card_array[player[player_index].card1_index] / 13;
+        rank_counts[rank]++;
+        suit_counts[suit]++;
+        rank = int_card_array[player[player_index].card2_index] % 13;
+        suit = int_card_array[player[player_index].card2_index] / 13;
         rank_counts[rank]++;
         suit_counts[suit]++;
 
     //count the ranks and suits of the cards in the community
         for (int i = 0; i < 5; i++) {
-            rank = temp_card_array[community.card_index[i]] % 13;
-            suit = temp_card_array[community.card_index[i]] / 13;
+            rank = int_card_array[community.card_index[i]] % 13;
+            suit = int_card_array[community.card_index[i]] / 13;
             rank_counts[rank]++;
             suit_counts[suit]++;
         }
