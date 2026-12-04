@@ -79,19 +79,12 @@ int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
 }
 
 //function that ends the code
-void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_BITMAP* calc_card_array[CARD_SUITS][CARD_RANKS], ALLEGRO_EVENT_QUEUE *event_queue, bool error){
+void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_EVENT_QUEUE *event_queue, bool error){
     
     //destroy all bitmaps, display, and event queue
     for(int i = 0; i < DECK_SIZE; i++){
         if (main_card_array[i]){
             al_destroy_bitmap(main_card_array[i]);
-        }
-    }
-    for(int i = 0; i < CARD_SUITS; i++){
-        for(int j = 0; j < CARD_RANKS; j++){
-            if (calc_card_array[i][j]){
-                al_destroy_bitmap(calc_card_array[i][j]);
-            }
         }
     }
     al_destroy_bitmap(card_back);
@@ -146,6 +139,7 @@ void display_hands(Players players[], Community community, ALLEGRO_BITMAP* main_
     }
 }
 
+//show background elements of the game
 void display_background(void){
     //community cards background
     al_draw_filled_ellipse(1280.0f, 671.5f, 630.0f, 210.0f, al_map_rgb(23,55,23));
@@ -158,6 +152,65 @@ void display_background(void){
     al_draw_filled_rounded_rectangle(240.0f, 280.0f, 484.0f, 400.0f, 8.0f, 8.0f, al_map_rgb(23,55,23));
 }
 
-void print_hand_type(Players player[], int player_index){
-    printf("Player %d's hand type: %s\n", player_index + 1, player[player_index].hand_type);
+void display_chips(Players players[], ALLEGRO_FONT* font){
+    const float chip_x[NUMBER_OF_PLAYERS] = {1032.5f, 202.0f, 2346.0f, 2186.0f, 362.0f};
+    const float chip_y[NUMBER_OF_PLAYERS] = {1225.0f, 940.0f, 940.0f, 340.0f, 340.0f};
+    const int text_height = al_get_font_line_height(font);
+
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+        al_draw_textf(font, al_map_rgb(255, 255, 255), chip_x[i],
+                      chip_y[i] - text_height / 2.0f, ALLEGRO_ALIGN_CENTRE,
+                      "$%d", players[i].chips);
+    }
+}
+
+//function to create a call button and check if it is pressed
+void call_button(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font){
+    
+    //set screen and create the start buttons
+    al_draw_filled_rounded_rectangle(2110, 1170, 2510, 1390, 30, 30, al_map_rgb(0,0,0));
+
+    al_draw_text(font, al_map_rgb(255, 255, 255), 2310, 1240, ALLEGRO_ALIGN_CENTRE, "Call");
+    al_flip_display();
+
+    //check to see if the button is pressed or if the display is closed
+    while (true){
+        al_wait_for_event(event_queue, &ev);
+        if (button_pressed(ev, 2110, 1170, 2510, 1390)){
+            //output for the call button being pressed, will be replaced with the actual logic later
+            printf("Call button pressed\n");
+        }
+        else if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+            //exit the game if the display is closed
+            al_destroy_event_queue(event_queue);
+            al_destroy_display(al_get_current_display());
+            al_destroy_font(font);
+            exit(0);
+        }
+    }
+}
+
+void fold_button(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font){
+    
+    //set screen and create the start buttons
+    al_draw_filled_rounded_rectangle(1700, 1170, 2100, 1390, 30, 30, al_map_rgb(0,0,0));
+
+    al_draw_text(font, al_map_rgb(255, 255, 255), 1900, 1240, ALLEGRO_ALIGN_CENTRE, "Fold");
+    al_flip_display();
+
+    //check to see if the button is pressed or if the display is closed
+    while (true){
+        al_wait_for_event(event_queue, &ev);
+        if (button_pressed(ev, 1700, 1170, 2100, 1390)){
+            //output for the call button being pressed, will be replaced with the actual logic later
+            printf("Fold button pressed\n");
+        }
+        else if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+            //exit the game if the display is closed
+            al_destroy_event_queue(event_queue);
+            al_destroy_display(al_get_current_display());
+            al_destroy_font(font);
+            exit(0);
+        }
+    }
 }

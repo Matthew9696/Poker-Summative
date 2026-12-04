@@ -51,13 +51,9 @@ int main(int argc, char **argv){
 
     al_set_new_bitmap_flags(ALLEGRO_MIN_LINEAR | ALLEGRO_MAG_LINEAR);
     ALLEGRO_BITMAP* main_card_array[DECK_SIZE] = {};
-    ALLEGRO_BITMAP* calc_card_array[CARD_SUITS][CARD_RANKS] = {};
     ALLEGRO_BITMAP* card_back = nullptr;
 
-    int temp_card_array[DECK_SIZE] = {};
-    for (int i = 0; i < DECK_SIZE; i++){
-        temp_card_array[i] = i;
-    }
+    int int_card_array[DECK_SIZE] = {};
 
     card_back = al_load_bitmap("cards/card_back.png");
     if (!card_back) {
@@ -68,7 +64,7 @@ int main(int argc, char **argv){
     }
 
     //importing the card bitmaps into the matrix
-    import_cards(main_card_array, calc_card_array);
+    import_cards(main_card_array, int_card_array);
 
     //create event queue
     ALLEGRO_EVENT_QUEUE *event_queue = al_create_event_queue();
@@ -79,11 +75,11 @@ int main(int argc, char **argv){
     //create the title screen
     if (title_screen(event_queue, ev, font) == 1){
         al_destroy_font(font);
-        end_game(display, card_back, main_card_array, calc_card_array, event_queue, false);
+        end_game(display, card_back, main_card_array, event_queue, false);
     }
 
-    shuffle_cards(main_card_array, temp_card_array);
-    deal_cards(players, community, temp_card_array, card_pointer);
+    shuffle_cards(main_card_array, int_card_array);
+    deal_cards(players, community, int_card_array, card_pointer);
     /*****************************END OF SETUP******************************/
 
     /*****************************START OF RUNNING LOOP*******************************/
@@ -96,12 +92,15 @@ int main(int argc, char **argv){
         al_wait_for_event(event_queue, &ev);
         display_background();
         display_hands(players, community, main_card_array, card_back, round);
+        display_chips(players, font);
+        call_button(event_queue, ev, font);
+        fold_button(event_queue, ev, font);
     
         //check for display close
         if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE) {
             running = false;
             al_destroy_font(font);
-            end_game(display, card_back, main_card_array, calc_card_array, event_queue, false);
+            end_game(display, card_back, main_card_array, event_queue, false);
         }
 
         //show frame
@@ -111,6 +110,6 @@ int main(int argc, char **argv){
     /******************************END OF RUNNIG LOOP*******************************/
 
     al_destroy_font(font);
-    end_game(display, card_back, main_card_array, calc_card_array, event_queue, false);
+    end_game(display, card_back, main_card_array, event_queue, false);
     return 0;
 }

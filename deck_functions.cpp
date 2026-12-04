@@ -13,7 +13,7 @@
 
 
 //function to import the card bitmaps into an array
-void import_cards(ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_BITMAP* calc_card_array[CARD_SUITS][CARD_RANKS]){
+void import_cards(ALLEGRO_BITMAP* main_card_array[DECK_SIZE], int int_card_array[DECK_SIZE]){
 
     //create exact names for the files
     const char* ranks[] = {
@@ -29,9 +29,9 @@ void import_cards(ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_BITMAP* ca
 
             //create the exact string as the file and load that file into the allegro bitmap array
             snprintf(card, sizeof(card), "cards/%s_of_%s.png", ranks[j], suits[i]);
-            int card_index = j * CARD_SUITS + i;
+            int card_index = i * CARD_RANKS + j;
             main_card_array[card_index] = al_load_bitmap(card);
-            calc_card_array[i][j] = al_load_bitmap(card);
+            int_card_array[card_index] = card_index;
 
             //if a card fails to import, print it in the terminal.
             if (!main_card_array[card_index]){
@@ -61,12 +61,19 @@ void shuffle_cards(ALLEGRO_BITMAP* deck[DECK_SIZE], int int_deck[DECK_SIZE]){
 //deal cards to the correct ammount of players and take them out of the main deck
 void deal_cards(Players player[], Community &community, int deck[DECK_SIZE], int &card_pointer){
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-        player[i].card1_index = deck[card_pointer++];
-        player[i].card2_index = deck[card_pointer++];
+        player[i].card1_index = card_pointer;
+        card_pointer++;
+        player[i].card2_index = card_pointer;
+        card_pointer++;
     }
     for (int i = 0; i < 5; i++){
-        community.card_index[i] = deck[card_pointer];
+        community.card_index[i] = card_pointer;
         card_pointer++;
+    }
+
+    int chips = 1000;
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+        player[i].chips = chips;
     }
 }
 
@@ -75,7 +82,7 @@ int check_hand_type(int temp_card_array[52], Players player[], Community communi
     //variables
     int rank_counts[13] = {0};
     int suit_counts[4] = {0};
-    bool flush = false; 
+    bool flush = false;
     int flush_suit = -1;
     bool straight = false;
     int straight_high_card = -1;
@@ -85,12 +92,18 @@ int check_hand_type(int temp_card_array[52], Players player[], Community communi
     int pairs = 0;
 
     //count the ranks and suits of the cards in the hand
-    for (int i = 0; i < 7; i++) {
-        int rank = temp_card_array[i] % 13;
-        int suit = temp_card_array[i] / 13;
+        int rank = temp_card_array[player[player_index].card1_index] % 13;
+        int suit = temp_card_array[player[player_index].card2_index] / 13;
         rank_counts[rank]++;
         suit_counts[suit]++;
-    }
+
+    //count the ranks and suits of the cards in the community
+        for (int i = 0; i < 5; i++) {
+            rank = temp_card_array[community.card_index[i]] % 13;
+            suit = temp_card_array[community.card_index[i]] / 13;
+            rank_counts[rank]++;
+            suit_counts[suit]++;
+        }
 
     //check for flush
     for (int i = 0; i < 4; i++) {
@@ -122,34 +135,54 @@ int check_hand_type(int temp_card_array[52], Players player[], Community communi
     }
 
     //determine the hand type
+    //royal flush and straight flush
     if (flush == true && straight == true){
         if (straight_high_card == 12){
-            return 9; //royal flush
+            player[player_index].hand_type = 9;
+            return 9;
         }
         else{
-            return 8; //straight flush
+            player[player_index].hand_type = 8;
+            return 8; 
         }
     }
-    if (four_of_a_kind != -1) {
-        return 7; // four of a kind
+    //four of a kind
+    if (four_of_a_kind != -1){
+        player[player_index].hand_type = 7;
+        return 7; 
     }
-    if (three_of_a_kind != -1 && pairs > 0) {
-        return 6; // full house
+    //full house
+    if (three_of_a_kind != -1 && pairs > 0){
+        player[player_index].hand_type = 6;
+        full_house = three_of_a_kind;
+        return 6; 
     }
-    if (flush) {
-        return 5; // flush
+    //flush
+    if (flush){
+        player[player_index].hand_type = 5;
+        return 5; 
     }
-    if (straight) {
-        return 4; // straight
+    //straight
+    if (straight){
+        player[player_index].hand_type = 4;
+        return 4;
     }
-    if (three_of_a_kind != -1) {
-        return 3; // three of a kind
+    //three of a kind
+    if (three_of_a_kind != -1){
+        player[player_index].hand_type = 3;
+        return 3;
     }
+    //two pair
     if (pairs == 2) {
-        return 2; // two pair
+        player[player_index].hand_type = 2;
+        return 2;
     }
-    if (pairs == 1) {
-        return 1; // pair
+    //pair
+    if (pairs == 1){
+        player[player_index].hand_type = 1;
+        return 1;
     }
-    return 0; // high card
+    //high card
+    player[player_index].hand_type = 0;
+    return 0;
 }
