@@ -69,7 +69,7 @@ int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
     //check to see if the button is pressed or if the display is closed
     while (true){
         al_wait_for_event(event_queue, &ev);
-        if (button_pressed(ev, 1080, 500, 1480, 800)){
+        if (button_pressed(ev, 1080, 580, 1480, 800)){
             return 0;
         }
         else if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
@@ -156,4 +156,8 @@ void display_background(void){
     al_draw_filled_rounded_rectangle(2084.0f, 880.0f, 2328.0f, 1000.0f, 8.0f, 8.0f, al_map_rgb(23,55,23));
     al_draw_filled_rounded_rectangle(1924.0f, 280.0f, 2168.0f, 400.0f, 8.0f, 8.0f, al_map_rgb(23,55,23));
     al_draw_filled_rounded_rectangle(240.0f, 280.0f, 484.0f, 400.0f, 8.0f, 8.0f, al_map_rgb(23,55,23));
+}
+
+void print_hand_type(Players player[], int player_index){
+    printf("Player %d's hand type: %s\n", player_index + 1, player[player_index].hand_type);
 }

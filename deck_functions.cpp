@@ -69,3 +69,87 @@ void deal_cards(Players player[], Community &community, int deck[DECK_SIZE], int
         card_pointer++;
     }
 }
+
+//check the hand type of a player given their hand and the community cards
+int check_hand_type(int temp_card_array[52], Players player[], Community community, int player_index){
+    //variables
+    int rank_counts[13] = {0};
+    int suit_counts[4] = {0};
+    bool flush = false; 
+    int flush_suit = -1;
+    bool straight = false;
+    int straight_high_card = -1;
+    int four_of_a_kind = -1;
+    int full_house = -1;
+    int three_of_a_kind = -1;
+    int pairs = 0;
+
+    //count the ranks and suits of the cards in the hand
+    for (int i = 0; i < 7; i++) {
+        int rank = temp_card_array[i] % 13;
+        int suit = temp_card_array[i] / 13;
+        rank_counts[rank]++;
+        suit_counts[suit]++;
+    }
+
+    //check for flush
+    for (int i = 0; i < 4; i++) {
+        if (suit_counts[i] >= 5) {
+            flush = true;
+            flush_suit = i;
+            break;
+        }
+    }
+
+    //check for straight
+    for (int i = 0; i <= 8; i++) {
+        if (rank_counts[i] && rank_counts[i + 1] && rank_counts[i + 2] && rank_counts[i + 3] && rank_counts[i + 4]) {
+            straight = true;
+            straight_high_card = i + 4;
+            break;
+        }
+    }
+
+    //check for four of a kind, full house, three of a kind, and pairs
+    for (int i = 0; i < 13; i++) {
+        if (rank_counts[i] == 4) {
+            four_of_a_kind = i;
+        } else if (rank_counts[i] == 3) {
+            three_of_a_kind = i;
+        } else if (rank_counts[i] == 2) {
+            pairs++;
+        }
+    }
+
+    //determine the hand type
+    if (flush == true && straight == true){
+        if (straight_high_card == 12){
+            return 9; //royal flush
+        }
+        else{
+            return 8; //straight flush
+        }
+    }
+    if (four_of_a_kind != -1) {
+        return 7; // four of a kind
+    }
+    if (three_of_a_kind != -1 && pairs > 0) {
+        return 6; // full house
+    }
+    if (flush) {
+        return 5; // flush
+    }
+    if (straight) {
+        return 4; // straight
+    }
+    if (three_of_a_kind != -1) {
+        return 3; // three of a kind
+    }
+    if (pairs == 2) {
+        return 2; // two pair
+    }
+    if (pairs == 1) {
+        return 1; // pair
+    }
+    return 0; // high card
+}

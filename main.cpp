@@ -1,6 +1,3 @@
-
-
-
 #include <stdio.h>
 #include <math.h>
 #include <allegro5/allegro.h>
@@ -58,10 +55,8 @@ int main(int argc, char **argv){
     ALLEGRO_BITMAP* card_back = nullptr;
 
     int temp_card_array[DECK_SIZE] = {};
-    for (int i = 0; i < CARD_SUITS; i++){
-        for (int j = 0; j < CARD_RANKS; j++){
-            temp_card_array[i * CARD_RANKS + j] = j;
-        }
+    for (int i = 0; i < DECK_SIZE; i++){
+        temp_card_array[i] = i;
     }
 
     card_back = al_load_bitmap("cards/card_back.png");
