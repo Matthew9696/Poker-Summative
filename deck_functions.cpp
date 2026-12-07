@@ -106,11 +106,11 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
         suit_counts[suit]++;
     }
 
-    //add pairs and trips first into the hand_valeus array
+    //add pairs, trips and quads first into the hand_values array
     for (int i = 12; i >= 0; i--){
         if(rank_counts[i] == 4 || rank_counts[i] == 3 || rank_counts[i] == 2){
             for (int z = 0; z < rank_counts[i]; z++){
-                if (hand_index_pointer >= 5){
+                if (hand_index_pointer >= 6 - rank_counts[i]){
                     break;
                 }
                 player[player_index].hand_values[hand_index_pointer] = i;
@@ -120,10 +120,10 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
     }
     //add the remaining high cards from high to low 
     for (int i = 12; i >= 0; i--){
+        if(hand_index_pointer >= 5){
+            break;
+        }
         if (rank_counts[i] == 1){
-            if(hand_index_pointer >= 5){
-                break;
-            }
             player[player_index].hand_values[hand_index_pointer] = i;
             hand_index_pointer++;
             }
