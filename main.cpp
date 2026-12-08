@@ -59,14 +59,18 @@ int main(int argc, char **argv){
     //random time
     srand(time(NULL));
 
+    //initialize variables
+    Players players[NUMBER_OF_PLAYERS] = {};
+    Community community;
+    int card_pointer = 0;
+    int round = 3;
     char player_name[256] = "Player";
-    //initialize diplay and main matrix to be used
+    int int_card_array[DECK_SIZE] = {};
+    
 
     al_set_new_bitmap_flags(ALLEGRO_MIN_LINEAR | ALLEGRO_MAG_LINEAR);
     ALLEGRO_BITMAP* main_card_array[DECK_SIZE] = {};
     ALLEGRO_BITMAP* card_back = nullptr;
-
-    int int_card_array[DECK_SIZE] = {};
 
     card_back = al_load_bitmap("cards/card_back.png");
     if (!card_back) {
@@ -88,34 +92,25 @@ int main(int argc, char **argv){
     al_register_event_source(event_queue, al_get_mouse_event_source());
     al_register_event_source(event_queue, al_get_keyboard_event_source());
 
-    while (true){
-
-        int option_selected;
-        do {
-            option_selected = title_screen(event_queue, ev, font);
-            if (option_selected == 0){
+    int option_selected;
+    while (option_selected != 1){
+        option_selected = title_screen(event_queue, ev, font);
+        if (option_selected == 0){
+            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+        }
+        if (option_selected == 2){
+            int menu_selection = option_screen(event_queue, ev, font);
+            if (menu_selection == 0){
                 end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
             }
-            if (option_selected == 2){
-                int menu_selection = option_screen(event_queue, ev, font);
-                if (menu_selection == 0){
-                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
-                }
-                if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
-                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
-                }
-                if (menu_selection == 2){
-                    option_selected = 1;
-                }
+            if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
+                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
             }
-        } while (option_selected != 1);
-
-
-
-        Players players[NUMBER_OF_PLAYERS] = {};
-        Community community;
-        int card_pointer = 0;
-        int round = 3;
+            if (menu_selection == 2){
+                option_selected = 1;
+            }
+        }
+    }
         shuffle_cards(main_card_array, int_card_array);
         deal_cards(players, community, int_card_array, card_pointer);
 
@@ -165,7 +160,6 @@ int main(int argc, char **argv){
                 al_flip_display();
             }
         }
-    }
 
     end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
     return 0;
