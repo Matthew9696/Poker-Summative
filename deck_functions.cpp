@@ -60,31 +60,14 @@ void shuffle_cards(ALLEGRO_BITMAP* deck[DECK_SIZE], int int_deck[DECK_SIZE]){
 void deal_cards(Players player[], Community &community, int deck[DECK_SIZE], int &card_pointer){
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
         player[i].card1_index = card_pointer;
-        player[i].hand_values[0] = deck[card_pointer] % 13;
         card_pointer++;
         player[i].card2_index = card_pointer;
-        player[i].hand_values[1] = deck[card_pointer] % 13;
         card_pointer++;
         
     }
     for (int i = 0; i < 5; i++){
         community.card_index[i] = card_pointer;
-        for (int j = 0; j < NUMBER_OF_PLAYERS; j++){
-            player[j].hand_values[i+2] = deck[card_pointer] % 13;
-        }
         card_pointer++;
-    }
-
-    for (int j = 0; j < NUMBER_OF_PLAYERS; j++){
-        for (int i = 0; i < 6; i++){
-            for (int k = 0; k < 7 - i - 1; k++){
-                if (player[j].hand_values[k] > player[j].hand_values[k + 1]){
-                    int temp = player[j].hand_values[k];
-                    player[j].hand_values[k] = player[j].hand_values[k + 1];
-                    player[j].hand_values[k + 1] = temp;
-                }
-            }
-        }
     }
 
     int chips = 1000;
@@ -99,37 +82,62 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
     int rank_counts[13] = {0};
     int suit_counts[4] = {0};
     bool flush = false;
-    int flush_suit = -1;
     bool straight = false;
-    int straight_high_card = -1;
     int four_of_a_kind = -1;
-    int full_house = -1;
     int three_of_a_kind = -1;
     int pairs = 0;
+    int hand_index_pointer = 0;
 
     //count the ranks and suits of the cards in the hand
-        int rank = int_card_array[player[player_index].card1_index] % 13;
-        int suit = int_card_array[player[player_index].card1_index] / 13;
-        rank_counts[rank]++;
-        suit_counts[suit]++;
-        rank = int_card_array[player[player_index].card2_index] % 13;
-        suit = int_card_array[player[player_index].card2_index] / 13;
-        rank_counts[rank]++;
-        suit_counts[suit]++;
+    int rank = int_card_array[player[player_index].card1_index] % 13;
+    int suit = int_card_array[player[player_index].card1_index] / 13;
+    rank_counts[rank]++;
+    suit_counts[suit]++;
+    rank = int_card_array[player[player_index].card2_index] % 13;
+    suit = int_card_array[player[player_index].card2_index] / 13;
+    rank_counts[rank]++;
+    suit_counts[suit]++;
 
     //count the ranks and suits of the cards in the community
-        for (int i = 0; i < 5; i++) {
-            rank = int_card_array[community.card_index[i]] % 13;
-            suit = int_card_array[community.card_index[i]] / 13;
-            rank_counts[rank]++;
-            suit_counts[suit]++;
+    for (int i = 0; i < 5; i++) {
+        rank = int_card_array[community.card_index[i]] % 13;
+        suit = int_card_array[community.card_index[i]] / 13;
+        rank_counts[rank]++;
+        suit_counts[suit]++;
+    }
+
+    //add pairs and trips first into the hand_valeus array
+    for (int i = 12; i >= 0; i--){
+        if(rank_counts[i] == 4 || rank_counts[i] == 3 || rank_counts[i] == 2){
+            for (int z = 0; z < rank_counts[i]; z++){
+                if (hand_index_pointer >= 5){
+                    break;
+                }
+                player[player_index].hand_values[hand_index_pointer] = i;
+                hand_index_pointer++;
+            }
         }
+    }
+    //add the remaining high cards from high to low 
+    for (int i = 12; i >= 0; i--){
+        if (rank_counts[i] == 1){
+            if(hand_index_pointer >= 5){
+                break;
+            }
+            player[player_index].hand_values[hand_index_pointer] = i;
+            hand_index_pointer++;
+            }
+    }
 
     //check for flush
     for (int i = 0; i < 4; i++) {
         if (suit_counts[i] >= 5) {
             flush = true;
-            flush_suit = i;
+            for (int j = 12; j >=0; j--){
+                if (rank_counts[j] > 0){
+                    break;
+                }
+            }
             break;
         }
     }
@@ -138,7 +146,6 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
     for (int i = 0; i <= 8; i++) {
         if (rank_counts[i] && rank_counts[i + 1] && rank_counts[i + 2] && rank_counts[i + 3] && rank_counts[i + 4]) {
             straight = true;
-            straight_high_card = i + 4;
             break;
         }
     }
@@ -157,7 +164,7 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
     //determine the hand type
     //royal flush and straight flush
     if (flush == true && straight == true){
-        if (straight_high_card == 12){
+        if (player[player_index].hand_values[0] == 12){
             player[player_index].hand_type = 9;
             return 9;
         }
@@ -174,7 +181,6 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
     //full house
     if (three_of_a_kind != -1 && pairs > 0){
         player[player_index].hand_type = 6;
-        full_house = three_of_a_kind;
         return 6; 
     }
     //flush
