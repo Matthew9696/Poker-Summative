@@ -39,9 +39,18 @@ int main(int argc, char **argv){
         return 1;
     }
 
+    ALLEGRO_FONT* label_font = al_load_ttf_font("assets/jersey 93.ttf", 40, 0);
+    if (!label_font) {
+        printf("Failed to load label font: assets/jersey 93.ttf\n");
+        al_destroy_font(font);
+        al_destroy_display(display);
+        return 1;
+    }
+
     ALLEGRO_FONT* player_font = al_load_ttf_font("assets/jersey 93.ttf", 75, 0);
     if (!player_font) {
         printf("Failed to load player chip font: assets/jersey 93.ttf\n");
+        al_destroy_font(label_font);
         al_destroy_font(font);
         al_destroy_display(display);
         return 1;
@@ -50,11 +59,7 @@ int main(int argc, char **argv){
     //random time
     srand(time(NULL));
 
-    //players struct
-    Players players[NUMBER_OF_PLAYERS];
-    Community community;
-    int card_pointer = 0;
-    int round = 3;
+    char player_name[256] = "Player";
     //initialize diplay and main matrix to be used
 
     al_set_new_bitmap_flags(ALLEGRO_MIN_LINEAR | ALLEGRO_MAG_LINEAR);
@@ -67,6 +72,7 @@ int main(int argc, char **argv){
     if (!card_back) {
         printf("Failed to load card back image: cards/card_back.png\n");
         al_destroy_font(player_font);
+        al_destroy_font(label_font);
         al_destroy_font(font);
         al_destroy_display(display);
         return 1;
@@ -80,64 +86,77 @@ int main(int argc, char **argv){
     ALLEGRO_EVENT ev;
     al_register_event_source(event_queue, al_get_display_event_source(display));
     al_register_event_source(event_queue, al_get_mouse_event_source());
+    al_register_event_source(event_queue, al_get_keyboard_event_source());
 
-    //create the title screen
+    while (true){
+        int option_selected;
+        do {
+            option_selected = title_screen(event_queue, ev, font);
+            if (option_selected == 0){
+                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+            }
+            if (option_selected == 2){
+                int menu_selection = option_screen(event_queue, ev, font);
+                if (menu_selection == 0){
+                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                }
+                if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
+                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                }
+            }
+        } while (option_selected != 1);
 
-    int option_selected = title_screen(event_queue, ev, font);
-    if (option_selected == 0){
-        end_game(display, card_back, main_card_array, event_queue, player_font, font, false);
-    }
-    else if (option_selected == 1){
-        //start game
-    }
-    else if (option_selected == 2){
-        //option menu
-        if(option_screen(event_queue, ev, font) == 2){
-            end_game(display, card_back, main_card_array, event_queue, player_font, font, false);
-            return 0;
+        Players players[NUMBER_OF_PLAYERS] = {};
+        Community community;
+        int card_pointer = 0;
+        int round = 0;
+        shuffle_cards(main_card_array, int_card_array);
+        deal_cards(players, community, int_card_array, card_pointer);
+
+        bool returning_to_title = false;
+        while (!returning_to_title){
+            al_clear_to_color(bgColour);
+            al_wait_for_event(event_queue, &ev);
+            display_background(font, label_font, player_name);
+            display_hands(players, community, main_card_array, card_back, round);
+            display_chips(players, font, player_font);
+
+            if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+            }
+
+            if (button_pressed(ev, 2120, 1310, 2320, 1420)){
+                printf("Call button pressed\n");
+                round++;
+            }
+
+            if (button_pressed(ev, 2340, 1310, 2540, 1420)){
+                printf("Fold button pressed\n");
+                round++;
+            }
+
+            if (button_pressed(ev, 1900, 1310, 2100, 1420)){
+                printf("Raise button pressed\n");
+                round++;
+            }
+            if (button_pressed(ev, 2305, 50, 2535, 150)){
+                int menu_selection = option_screen(event_queue, ev, font);
+                if (menu_selection == 0){
+                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                }
+                if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
+                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                }
+                if (menu_selection == 2){
+                    returning_to_title = true;
+                }
+            }
+            if (!returning_to_title){
+                al_flip_display();
+            }
         }
     }
 
-    shuffle_cards(main_card_array, int_card_array);
-    deal_cards(players, community, int_card_array, card_pointer);
-    /*****************************END OF SETUP******************************/
-
-    /*****************************START OF RUNNING LOOP*******************************/
-    bool running = true;
-
-    while (running){
-
-        //clear to background and wait for event
-        al_clear_to_color(bgColour);
-        al_wait_for_event(event_queue, &ev);
-        display_background(font);
-        display_hands(players, community, main_card_array, card_back, round);
-        display_chips(players, font, player_font);
-    
-        //check for display close
-        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE) {
-            running = false;
-            end_game(display, card_back, main_card_array, event_queue, player_font, font, false);
-        }
-
-        if (button_pressed(ev, 2120, 1310, 2320, 1420)){
-            //output for the call button being pressed, will be replaced with the actual logic later
-            printf("Call button pressed\n");
-        }
-
-        if (button_pressed(ev, 2340, 1310, 2540, 1420)){
-            printf("Fold button pressed\n");
-        }
-
-        if (button_pressed(ev, 1900, 1310, 2100, 1420)){
-            printf("Raise button pressed\n");
-        }
-        //show frame
-        al_flip_display();
-
-    }
-    /******************************END OF RUNNIG LOOP*******************************/
-
-    end_game(display, card_back, main_card_array, event_queue, player_font, font, false);
+    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
     return 0;
 }
