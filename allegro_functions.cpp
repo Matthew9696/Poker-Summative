@@ -233,7 +233,7 @@ bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
 
         //box to write the name in
         al_draw_filled_rounded_rectangle(880, 500, 1680, 620, 30, 30, al_map_rgb(0,0,128));
-        al_draw_textf(font, al_map_rgb(255, 255, 255), 1280, 535, ALLEGRO_ALIGN_CENTRE, "%s", input);
+        al_draw_textf(font, al_map_rgb(255, 255, 255), 1280, 535, ALLEGRO_ALIGN_CENTRE, "%s_", input);
 
         //box that is the submit button
         al_draw_filled_rounded_rectangle(1080, 680, 1480, 800, 30, 30, al_map_rgb(0,0,128));
@@ -244,9 +244,10 @@ bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
         if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
             return false;
         }
-        else if (button_pressed(ev, 1080, 680, 1480, 800) ||
-                 (ev.type == ALLEGRO_EVENT_KEY_CHAR && ev.keyboard.keycode == ALLEGRO_KEY_ENTER)){
-            memcpy(player_name, input, (size_t)pos + 1);
+        else if (button_pressed(ev, 1080, 680, 1480, 800) || (ev.type == ALLEGRO_EVENT_KEY_CHAR && ev.keyboard.keycode == ALLEGRO_KEY_ENTER)){
+            for (int i = 0; i <= pos; i++){
+                player_name[i] = input[i];
+            }
             return true;
         }
         else if (ev.type == ALLEGRO_EVENT_KEY_CHAR){
@@ -255,10 +256,9 @@ bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
                     input[--pos] = '\0';
                 }
             }
-            else if (ev.keyboard.unichar >= 32 && ev.keyboard.unichar <= 126 &&
-                     pos < (int)sizeof(input) - 1){
-                input[pos++] = (char)ev.keyboard.unichar;
-                input[pos] = '\0';
+        else if (ev.keyboard.unichar >= 32 && ev.keyboard.unichar <= 126 && pos < (int)sizeof(input) - 1){
+            input[pos++] = (char)ev.keyboard.unichar;
+            input[pos] = '\0';
             }
         }
     }

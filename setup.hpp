@@ -44,9 +44,11 @@ void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMA
 void display_hands(Players players[], Community community, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_BITMAP* card_back, int round);
 void display_background(ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, const char* player_name);
 void display_chips(Players players[], ALLEGRO_FONT* font, ALLEGRO_FONT* player_font);
+void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card_array[DECK_SIZE], int int_card_array[DECK_SIZE], int &card_pointer);
 int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font);
 int check_hand_type(int temp_card_array[52], Players player[], Community community, int player_index);
 int option_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font);
+int compare_hands(Players player[]);
 bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font, char player_name[256]);
 bool initialize_allegro(ALLEGRO_DISPLAY*& display);
 bool button_pressed(ALLEGRO_EVENT event, int button_x, int button_y, int button_x2, int button_y2);

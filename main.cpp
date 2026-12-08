@@ -90,7 +90,6 @@ int main(int argc, char **argv){
 
     while (true){
 
-        
         int option_selected;
         do {
             option_selected = title_screen(event_queue, ev, font);
@@ -128,15 +127,15 @@ int main(int argc, char **argv){
     while (running){
 
         //clear to background and wait for event
-            al_clear_to_color(bgColour);
-            al_wait_for_event(event_queue, &ev);
-            display_background(font, label_font, player_name);
-            display_hands(players, community, main_card_array, card_back, round);
-            display_chips(players, font, player_font);
+        al_clear_to_color(bgColour);
+        al_wait_for_event(event_queue, &ev);
+        display_background(font, label_font, player_name);
+        display_hands(players, community, main_card_array, card_back, round);
+        display_chips(players, font, player_font);
 
-            if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
-                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
-            }
+        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+        }
 
         if (button_pressed(ev, 2120, 1310, 2320, 1420)){
             //output for the call button being pressed, will be replaced with the actual logic later
