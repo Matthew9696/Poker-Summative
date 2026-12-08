@@ -162,7 +162,7 @@ int main(int argc, char **argv){
                     running = false;
                 }
             }
-            if (!running){
+            if (running){
                 al_flip_display();
             }
         }
