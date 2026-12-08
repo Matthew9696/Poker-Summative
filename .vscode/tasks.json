@@ -4,7 +4,7 @@
         {
             "type": "shell",
             "label": "Build Allegro Project",
-            "command": "/usr/bin/clang++ -std=gnu++14 -g *.cpp -o main -I/opt/homebrew/include -L/opt/homebrew/lib -lallegro -lallegro_main -lallegro_primitives -lallegro_font -lallegro_ttf -lallegro_image -lallegro_dialog -lallegro_audio -lallegro_acodec -lallegro_color -lallegro_memfile -lallegro_physfs -lallegro_video",
+            "command": "/usr/bin/clang++ -std=gnu++14 -g *.cpp -o main -I. -I\"equity bot\" -I/opt/homebrew/include -L/opt/homebrew/lib -lallegro -lallegro_main -lallegro_primitives -lallegro_font -lallegro_ttf -lallegro_image -lallegro_dialog -lallegro_audio -lallegro_acodec -lallegro_color -lallegro_memfile -lallegro_physfs -lallegro_video \"equity bot/lib/ompeval.a\" -pthread",
             "options": {
                 "cwd": "${fileDirname}"
             },
