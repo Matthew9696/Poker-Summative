@@ -1,4 +1,3 @@
-//function to import the card bitmaps into an array
 #include <stdio.h>
 #include <stdlib.h>
 #include <allegro5/allegro.h>
@@ -69,11 +68,6 @@ void deal_cards(Players player[], Community &community, int deck[DECK_SIZE], int
         community.card_index[i] = card_pointer;
         card_pointer++;
     }
-
-    int chips = 1000;
-    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-        player[i].chips = chips;
-    }
 }
 
 //check the hand type of a player given their hand and the community cards
@@ -106,11 +100,35 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
         suit_counts[suit]++;
     }
 
-    //add pairs and trips first into the hand_valeus array
+    //add quads into the hand_values array
     for (int i = 12; i >= 0; i--){
-        if(rank_counts[i] == 4 || rank_counts[i] == 3 || rank_counts[i] == 2){
+        if(rank_counts[i] == 4){
             for (int z = 0; z < rank_counts[i]; z++){
-                if (hand_index_pointer >= 5){
+                if (hand_index_pointer >= 6 - rank_counts[i]){
+                    break;
+                }
+                player[player_index].hand_values[hand_index_pointer] = i;
+                hand_index_pointer++;
+            }
+        }
+    }
+    //add trips
+    for (int i = 12; i >= 0; i--){
+        if(rank_counts[i] == 3){
+            for (int z = 0; z < rank_counts[i]; z++){
+                if (hand_index_pointer >= 6 - rank_counts[i]){
+                    break;
+                }
+                player[player_index].hand_values[hand_index_pointer] = i;
+                hand_index_pointer++;
+            }
+        }
+    }
+    //add pairs
+    for (int i = 12; i >= 0; i--){
+        if(rank_counts[i] == 2){
+            for (int z = 0; z < rank_counts[i]; z++){
+                if (hand_index_pointer >= 6 - rank_counts[i]){
                     break;
                 }
                 player[player_index].hand_values[hand_index_pointer] = i;
@@ -120,10 +138,10 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
     }
     //add the remaining high cards from high to low 
     for (int i = 12; i >= 0; i--){
+        if(hand_index_pointer >= 5){
+            break;
+        }
         if (rank_counts[i] == 1){
-            if(hand_index_pointer >= 5){
-                break;
-            }
             player[player_index].hand_values[hand_index_pointer] = i;
             hand_index_pointer++;
             }
@@ -211,4 +229,47 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
     //high card
     player[player_index].hand_type = 0;
     return 0;
+}
+
+int compare_hands(Players player[]){
+    int winner = -1;
+    int ties = 0;
+    int ties_position[4] = {0};
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+        if(player[i].hand_type > winner){
+            winner = player[i].hand_type;
+        }
+        if (player[i].hand_type == winner){
+            ties++;
+            ties_position[i] = player[i].hand_type;
+        }
+    }
+    if (ties){
+        return -ties;
+    }
+    else{
+        return winner;
+    }
+}
+
+void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card_array[DECK_SIZE], int int_card_array[DECK_SIZE], int &card_pointer){
+    //set everything back to the default values
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+        for (int j = 0; j < 5; j++){
+        player[i].hand_values[j] = -1;
+        community.card_index[j] = -1;
+        }
+        player[i].hand_type = -1;
+        player[i].card1_index = 0;
+        player[i].card2_index = 0;
+
+        //reset card_pointer, shuffle the deck, and deal cards
+        card_pointer = 0;
+        shuffle_cards(main_card_array, int_card_array);
+        deal_cards(player, community, int_card_array, card_pointer);
+    }
+}
+
+void call(Players player[]){
+    
 }
