@@ -260,8 +260,8 @@ void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card
         community.card_index[j] = -1;
         }
         player[i].hand_type = -1;
-        player[i].card1_index = 0;
-        player[i].card2_index = 0;
+        player[i].card1_index = -1;
+        player[i].card2_index = -1;
 
         //reset card_pointer, shuffle the deck, and deal cards
         card_pointer = 0;

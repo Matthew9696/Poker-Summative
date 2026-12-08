@@ -13,15 +13,15 @@ const int NUMBER_OF_PLAYERS = 5;
 #define bgColour al_map_rgb(20, 80, 20)
 
 struct Players{
-    int card1_index = 0;
-    int card2_index = 0;
+    int card1_index = -1;
+    int card2_index = -1;
     int hand_type = -1;
-    int chips = 0;
+    int chips = 1000;
     int hand_values[7] = {-1, -1, -1, -1, -1, -1, -1};
 };
 
 struct Community{
-    int card_index[5] = {0};
+    int card_index[5] = {-1, -1, -1, -1, -1};
 };
 
 const char* const hand_types[10] = {
@@ -49,6 +49,7 @@ int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
 int check_hand_type(int temp_card_array[52], Players player[], Community community, int player_index);
 int option_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font);
 int compare_hands(Players player[]);
+float calculate_equity(Players player[], Community community, int int_card_array[DECK_SIZE], int player_index, int current_round);
 bool initialize_equity_calc();
 bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font, char player_name[256]);
 bool initialize_allegro(ALLEGRO_DISPLAY*& display);

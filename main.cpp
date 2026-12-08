@@ -56,8 +56,13 @@ int main(int argc, char **argv){
         return 1;
     }
 
-    if (!initialize_equity_calc())
+    if (!initialize_equity_calc()){
+        printf("Failed to initialize equity calculator.\n");
+        al_destroy_font(label_font);
+        al_destroy_font(font);
+        al_destroy_display(display);
         return 1;
+    }
 
     //random time
     srand(time(NULL));
@@ -117,9 +122,11 @@ int main(int argc, char **argv){
             }
         }
     }
-        shuffle_cards(main_card_array, int_card_array);
-        deal_cards(players, community, int_card_array, card_pointer);
+    shuffle_cards(main_card_array, int_card_array);
+    deal_cards(players, community, int_card_array, card_pointer);
 
+    float equity = calculate_equity(players, community, int_card_array, 0, round);
+    printf("Player 0 equity: %.2f%%\n", equity);
     /*****************************END OF SETUP******************************/
 
     /*****************************START OF RUNNING LOOP*******************************/
