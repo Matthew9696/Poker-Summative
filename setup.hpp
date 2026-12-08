@@ -52,3 +52,4 @@ int compare_hands(Players player[]);
 bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font, char player_name[256]);
 bool initialize_allegro(ALLEGRO_DISPLAY*& display);
 bool button_pressed(ALLEGRO_EVENT event, int button_x, int button_y, int button_x2, int button_y2);
+void raise(Players player[], int raise_amount);

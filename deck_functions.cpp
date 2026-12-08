@@ -270,6 +270,10 @@ void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card
     }
 }
 
-void call(Players player[]){
+
+void raise(Players player[], int raise_amount){
+
+    
+
     
 }

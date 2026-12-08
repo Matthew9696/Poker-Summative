@@ -119,7 +119,10 @@ int main(int argc, char **argv){
     /*****************************START OF RUNNING LOOP*******************************/
     bool running = true;
 
+    int pot_total = 0;
+    int call_amount = 0;
     while (running){
+
 
         //clear to background and wait for event
         al_clear_to_color(bgColour);
@@ -135,30 +138,43 @@ int main(int argc, char **argv){
         if (button_pressed(ev, 2120, 1310, 2320, 1420)){
             //output for the call button being pressed, will be replaced with the actual logic later
             printf("Call button pressed\n");
+            pot_total += call_amount;
         }
 
         if (button_pressed(ev, 2340, 1310, 2540, 1420)){
             printf("Fold button pressed\n");
+            continue;
         }
 
         if (button_pressed(ev, 1900, 1310, 2100, 1420)){
             printf("Raise button pressed\n");
+
+            //slider or amount selection for the raise amount will be implemented here, will be replaced with actual logic later
+            void raise(Players players[], int raise_amount);
+
         }
-            if (button_pressed(ev, 2305, 50, 2535, 150)){
-                int menu_selection = option_screen(event_queue, ev, font);
-                if (menu_selection == 0){
-                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
-                }
-                if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
-                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
-                }
-                if (menu_selection == 2){
-                    running = false;
-                }
+
+        //
+        if (button_pressed(ev, 2305, 50, 2535, 150)){
+            int menu_selection = option_screen(event_queue, ev, font);
+            if (menu_selection == 0){
+                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
             }
-            if (running){
-                al_flip_display();
+            if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
+                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
             }
+            if (menu_selection == 2){
+                running = false;
+            }
+        }
+
+
+        //call the bots to make their moves here, will be replaced with actual logic later
+
+
+        if (running){
+            al_flip_display();
+        }
         }
 
     end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
