@@ -56,6 +56,9 @@ int main(int argc, char **argv){
         return 1;
     }
 
+    if (!initialize_equity_calc())
+        return 1;
+
     //random time
     srand(time(NULL));
 
@@ -66,6 +69,8 @@ int main(int argc, char **argv){
     int round = 3;
     char player_name[256] = "Player";
     int int_card_array[DECK_SIZE] = {};
+    int sb_pos = rand() % NUMBER_OF_PLAYERS;
+    int play_pos = sb_pos + 2;
     
 
     al_set_new_bitmap_flags(ALLEGRO_MIN_LINEAR | ALLEGRO_MAG_LINEAR);
@@ -94,6 +99,7 @@ int main(int argc, char **argv){
 
     int option_selected;
     while (option_selected != 1){
+
         option_selected = title_screen(event_queue, ev, font);
         if (option_selected == 0){
             end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
