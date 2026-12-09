@@ -262,3 +262,74 @@ bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
         }
     }
 }
+
+bool get_raise_amount(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* label_font,ALLEGRO_FONT* font, int max_amount, int &raise_amount, int &pot_total){
+
+    
+    if (max_amount <= 0){
+        return false;
+    }
+
+    char input[11] = "";
+    int pos = 0;
+    const char* message = "Raise amount";
+
+    while (true){
+
+        al_draw_filled_rounded_rectangle(1850, 1130, 2150, 1300, 15, 15, al_map_rgb(23,55,23));
+        al_draw_text(label_font, al_map_rgb(255, 255, 255), 2000, 1130, ALLEGRO_ALIGN_CENTRE,message);
+
+        al_draw_filled_rounded_rectangle(1870, 1200, 2130, 1285, 10, 10, al_map_rgb(0,0,128));
+        al_draw_textf(label_font, al_map_rgb(255, 255, 255), 2000, 1215, ALLEGRO_ALIGN_CENTRE, "$%s_", input);
+
+        al_flip_display();
+
+        al_wait_for_event(event_queue, &ev);
+        
+        //check for aleggro display close or escape key press to exit the function
+        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE ||
+            (ev.type == ALLEGRO_EVENT_KEY_CHAR && ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE)){
+            return false;
+        }
+
+        //displaying the pot total on the screen 
+        al_draw_textf(font, al_map_rgb(255, 255, 255), 1280, 200, ALLEGRO_ALIGN_CENTRE, "Pot: $%d",  pot_total);
+
+        
+        if (ev.type == ALLEGRO_EVENT_KEY_CHAR && ev.keyboard.keycode == ALLEGRO_KEY_ENTER){
+            long long entered_amount = 0;
+            for (int i = 0; i < pos; i++){
+                entered_amount = entered_amount * 10 + (input[i] - '0');
+            }
+
+            if (entered_amount == 0){
+                message = "Enter an amount";
+                continue;
+            }
+
+            if (entered_amount > max_amount){
+                message = "Not enough chips";
+                continue;
+            }
+            
+
+            raise_amount = entered_amount;
+            return true;
+        }
+
+        //handles backspace and number input( and ONLY integer input)
+        else if (ev.type == ALLEGRO_EVENT_KEY_CHAR){
+            if (ev.keyboard.keycode == ALLEGRO_KEY_BACKSPACE){
+                if (pos > 0){
+                    input[--pos] = '\0';
+                }
+                message = "Raise amount";
+            }
+            else if (ev.keyboard.unichar >= '0' && ev.keyboard.unichar <= '9' && pos < (int)sizeof(input) - 1){
+                input[pos++] = (char)ev.keyboard.unichar;
+                input[pos] = '\0';
+                message = "Raise amount";
+            }
+        }
+    }
+}

@@ -54,4 +54,5 @@ bool initialize_equity_calc();
 bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font, char player_name[256]);
 bool initialize_allegro(ALLEGRO_DISPLAY*& display);
 bool button_pressed(ALLEGRO_EVENT event, int button_x, int button_y, int button_x2, int button_y2);
+bool get_raise_amount(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font,ALLEGRO_FONT* label_font, int max_amount, int &raise_amount, int &pot_total);
 void raise(Players player[], int raise_amount);

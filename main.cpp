@@ -71,7 +71,7 @@ int main(int argc, char **argv){
     Players players[NUMBER_OF_PLAYERS] = {};
     Community community;
     int card_pointer = 0;
-    int round = 3;
+    int round = 0;
     char player_name[256] = "Player";
     int int_card_array[DECK_SIZE] = {};
     int sb_pos = rand() % NUMBER_OF_PLAYERS;
@@ -152,22 +152,47 @@ int main(int argc, char **argv){
             //output for the call button being pressed, will be replaced with the actual logic later
             printf("Call button pressed\n");
             pot_total += call_amount;
+            round++;
+            call_amount = 0;
+
         }
 
         if (button_pressed(ev, 2340, 1310, 2540, 1420)){
             printf("Fold button pressed\n");
+            round++;
+            call_amount = 0;
+
             continue;
         }
 
         if (button_pressed(ev, 1900, 1310, 2100, 1420)){
             printf("Raise button pressed\n");
 
-            //slider or amount selection for the raise amount will be implemented here, will be replaced with actual logic later
-            void raise(Players players[], int raise_amount);
+            int raise_amount;
+            get_raise_amount(event_queue, ev, label_font, font, players[0].chips, raise_amount, pot_total);
+
+            players[0].chips -= raise_amount;
+            call_amount += raise_amount;
+            pot_total += raise_amount;
+            round++;
+            call_amount = 0;
+
+            
 
         }
 
-        //
+        //resetting the table after 3 rounds of betting, 
+        if (round > 3){
+            round = 0;
+            next_hand(players, community, main_card_array, int_card_array, card_pointer);
+            sb_pos++;
+            if (sb_pos >= NUMBER_OF_PLAYERS){
+                sb_pos = 0;
+            }
+            pot_total = 0;
+        }
+
+        //button logic for the menu button, 
         if (button_pressed(ev, 2305, 50, 2535, 150)){
             int menu_selection = option_screen(event_queue, ev, font);
             if (menu_selection == 0){
@@ -181,6 +206,9 @@ int main(int argc, char **argv){
             }
         }
 
+        //Diplaying the pot total on the screen
+        al_draw_textf(font, al_map_rgb(255, 255, 255), 1280, 200, ALLEGRO_ALIGN_CENTRE, "Pot: $%d", pot_total);
+        
 
         //call the bots to make their moves here, will be replaced with actual logic later
 
