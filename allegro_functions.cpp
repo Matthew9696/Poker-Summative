@@ -72,9 +72,11 @@ int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
     //check to see if the button is pressed or if the display is closed
     while (true){
         al_wait_for_event(event_queue, &ev);
+        //Start button pressed
         if (button_pressed(ev, 1080, 400, 1480, 580)){
             return 1;
         }
+        //Options button pressed
         else if(button_pressed(ev, 1080, 640, 1480, 820)){
             return 2;
         }
@@ -177,7 +179,7 @@ void display_hands(Players players[], Community community, ALLEGRO_BITMAP* main_
 }
 
 //show background elements of the game
-void display_background(ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, const char* player_name){
+void display_background(ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, const char* player_name, int pot_total){
 
     //community cards background
     al_draw_filled_ellipse(1280.0f, 671.5f, 630.0f, 210.0f, al_map_rgb(23,55,23));
@@ -192,9 +194,9 @@ void display_background(ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, const char
     //player and bot names
     al_draw_text(label_font, al_map_rgb(255, 255, 255), 1062.5f, 1110.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_RIGHT, player_name);
     al_draw_text(label_font, al_map_rgb(255, 255, 255), 202.0f, 845.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_CENTRE, "Bot 1");
-    al_draw_text(label_font, al_map_rgb(255, 255, 255), 2206.0f, 845.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_CENTRE, "Bot 2");
+    al_draw_text(label_font, al_map_rgb(255, 255, 255), 362.0f, 245.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_CENTRE, "Bot 2");
     al_draw_text(label_font, al_map_rgb(255, 255, 255), 2046.0f, 245.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_CENTRE, "Bot 3");
-    al_draw_text(label_font, al_map_rgb(255, 255, 255), 362.0f, 245.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_CENTRE, "Bot 4");
+    al_draw_text(label_font, al_map_rgb(255, 255, 255), 2206.0f, 845.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_CENTRE, "Bot 4");
 
     //call, fold, and raise buttons
     al_draw_filled_rounded_rectangle(1900, 1310, 2100, 1420, 15, 15, al_map_rgb(23,55,23));
@@ -208,11 +210,13 @@ void display_background(ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, const char
     al_draw_filled_rounded_rectangle(2305, 50, 2535, 150, 15, 15, al_map_rgb(23,55,23));
     al_draw_text(font, al_map_rgb(255, 255, 255), 2420, 50 + (100 - al_get_font_line_height(font)) / 2.0f, ALLEGRO_ALIGN_CENTRE, "Options");
 
+    //display the pot total on the screen 
+    al_draw_textf(font, al_map_rgb(255, 255, 255), 1280, 200, ALLEGRO_ALIGN_CENTRE, "Pot: $%d",  pot_total);
 }
 
 void display_chips(Players players[], ALLEGRO_FONT* font, ALLEGRO_FONT* player_font){
-    const float chip_x[NUMBER_OF_PLAYERS] = {1032.5f, 202.0f, 2206.0f, 2046.0f, 362.0f};
-    const float chip_y[NUMBER_OF_PLAYERS] = {1225.0f, 940.0f, 940.0f, 340.0f, 340.0f};
+    const float chip_x[NUMBER_OF_PLAYERS] = {1032.5f, 202.0f, 362.0f, 2046.0f, 2206.0f};
+    const float chip_y[NUMBER_OF_PLAYERS] = {1225.0f, 940.0f, 340.0f, 340.0f, 940.0f};
 
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
         ALLEGRO_FONT* chip_font = i == 0 ? player_font : font;
@@ -263,8 +267,7 @@ bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
     }
 }
 
-bool get_raise_amount(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* label_font,ALLEGRO_FONT* font, int max_amount, int &raise_amount, int &pot_total){
-
+bool get_raise_amount(Players players[], Community community, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], char* player_name, ALLEGRO_BITMAP* card_back, ALLEGRO_FONT* player_font, int round, ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* label_font,ALLEGRO_FONT* font, int max_amount, int &raise_amount, int &call_amount, int &pot_total){
     
     if (max_amount <= 0){
         return false;
@@ -276,25 +279,25 @@ bool get_raise_amount(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGR
 
     while (true){
 
+        al_clear_to_color(bgColour);
+        display_background(font, label_font, player_name, pot_total);
+        display_hands(players, community, main_card_array, card_back, round);
+        display_chips(players, font, player_font);
+
         al_draw_filled_rounded_rectangle(1850, 1130, 2150, 1300, 15, 15, al_map_rgb(23,55,23));
         al_draw_text(label_font, al_map_rgb(255, 255, 255), 2000, 1130, ALLEGRO_ALIGN_CENTRE,message);
 
         al_draw_filled_rounded_rectangle(1870, 1200, 2130, 1285, 10, 10, al_map_rgb(0,0,128));
         al_draw_textf(label_font, al_map_rgb(255, 255, 255), 2000, 1215, ALLEGRO_ALIGN_CENTRE, "$%s_", input);
 
-        al_flip_display();
-
         al_wait_for_event(event_queue, &ev);
+        al_flip_display();
         
         //check for aleggro display close or escape key press to exit the function
         if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE ||
             (ev.type == ALLEGRO_EVENT_KEY_CHAR && ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE)){
             return false;
         }
-
-        //displaying the pot total on the screen 
-        al_draw_textf(font, al_map_rgb(255, 255, 255), 1280, 200, ALLEGRO_ALIGN_CENTRE, "Pot: $%d",  pot_total);
-
         
         if (ev.type == ALLEGRO_EVENT_KEY_CHAR && ev.keyboard.keycode == ALLEGRO_KEY_ENTER){
             long long entered_amount = 0;
@@ -312,8 +315,17 @@ bool get_raise_amount(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGR
                 continue;
             }
             
-
             raise_amount = entered_amount;
+            call_amount += raise_amount;
+            players[0].chips -= call_amount;
+            pot_total += raise_amount;
+
+            al_clear_to_color(bgColour);
+            display_background(font, label_font, player_name, pot_total);
+            display_hands(players, community, main_card_array, card_back, round);
+            display_chips(players, font, player_font);
+            al_flip_display();
+
             return true;
         }
 
