@@ -19,6 +19,7 @@ struct Players{
     int chips = 1000;
     int hand_values[7] = {-1, -1, -1, -1, -1, -1, -1};
     int action_played = -1;
+    bool folded = false;
 };
 
 struct Community{

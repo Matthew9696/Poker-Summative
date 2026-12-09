@@ -170,6 +170,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             return 1;
         }
         else{
+            player[player_index].folded = true;
             return 0;
         }
     }
@@ -212,6 +213,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             return 1;
         }
         else{
+            player[player_index].folded = true;
             return 0;
         }
 
@@ -255,6 +257,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             return 1;
         }
         else{
+            player[player_index].folded = true;
             return 0;
         }
     }

@@ -166,8 +166,22 @@ int main(int argc, char **argv){
                         //Call/Check Button
                         if (button_pressed(ev, 2120, 1310, 2320, 1420)){
                             printf("Call button pressed\n");
-                            players[x].action_played = 0;
-                            prev_action = players[x].action_played;
+                            if (call_amount == 0){
+                                players[x].action_played = 1;
+                                prev_action = players[x].action_played;
+                            }
+
+                            else if (call_amount < 0){
+                                players[x].action_played = 2;
+                                if (players[x].chips < call_amount){
+                                    pot_total += players[x].chips;
+                                    players[x].chips = 0;
+                                }
+                                else{
+                                    players[x].chips -= call_amount;
+                                    pot_total += call_amount;
+                                }
+                            }
 
                             //move chips to the pot
                             players[x].chips -= call_amount;
@@ -177,7 +191,7 @@ int main(int argc, char **argv){
                         //Fold Button
                         if (button_pressed(ev, 2340, 1310, 2540, 1420)){
                             printf("Fold button pressed\n");
-                            players[x].action_played = -1;
+                            players[x].action_played = 0;
                             break;
                         }
                         //Raise Button
@@ -215,12 +229,20 @@ int main(int argc, char **argv){
 
                 //play bot action if it's not the player's turn
                 else {
-                    int bot_equity = calculate_equity(players, community, int_card_array, x, round);
-                    players[x].action_played = do_bot_action(players, x, bot_equity, sb_pos, prev_action, raise_amount, pot_total, call_amount);
-                    if (prev_action < players[x].action_played){
-                        prev_action = players[x].action_played;
+
+                    //make sure the bot hasn't folded
+                    if (players[x].folded == true){
+                        printf("Bot %d has already folded\n", x);
                     }
-                    printf("Bot %d action: %d\n", x, players[x].action_played);
+
+                    else{
+                        int bot_equity = calculate_equity(players, community, int_card_array, x, round);
+                        players[x].action_played = do_bot_action(players, x, bot_equity, sb_pos, prev_action, raise_amount, pot_total, call_amount);
+                        if (prev_action < players[x].action_played){
+                            prev_action = players[x].action_played;
+                        }
+                        printf("Bot %d action: %d\n", x, players[x].action_played);
+                    }
                 }
 
                 //wait one second between player turns, but let the player close the display
