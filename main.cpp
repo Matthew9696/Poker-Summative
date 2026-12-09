@@ -56,6 +56,14 @@ int main(int argc, char **argv){
         return 1;
     }
 
+    if (!initialize_equity_calc()){
+        printf("Failed to initialize equity calculator.\n");
+        al_destroy_font(label_font);
+        al_destroy_font(font);
+        al_destroy_display(display);
+        return 1;
+    }
+
     //random time
     srand(time(NULL));
 
@@ -66,6 +74,8 @@ int main(int argc, char **argv){
     int round = 3;
     char player_name[256] = "Player";
     int int_card_array[DECK_SIZE] = {};
+    int sb_pos = rand() % NUMBER_OF_PLAYERS;
+    int play_pos = sb_pos + 2;
     
 
     al_set_new_bitmap_flags(ALLEGRO_MIN_LINEAR | ALLEGRO_MAG_LINEAR);
@@ -94,6 +104,7 @@ int main(int argc, char **argv){
 
     int option_selected;
     while (option_selected != 1){
+
         option_selected = title_screen(event_queue, ev, font);
         if (option_selected == 0){
             end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
@@ -111,9 +122,11 @@ int main(int argc, char **argv){
             }
         }
     }
-        shuffle_cards(main_card_array, int_card_array);
-        deal_cards(players, community, int_card_array, card_pointer);
+    shuffle_cards(main_card_array, int_card_array);
+    deal_cards(players, community, int_card_array, card_pointer);
 
+    float equity = calculate_equity(players, community, int_card_array, 0, round);
+    printf("Player 0 equity: %.2f%%\n", equity);
     /*****************************END OF SETUP******************************/
 
     /*****************************START OF RUNNING LOOP*******************************/
