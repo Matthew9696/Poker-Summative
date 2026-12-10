@@ -196,7 +196,7 @@ int main(int argc, char **argv){
                         }
                         //Raise Button
                         if (button_pressed(ev, 1900, 1310, 2100, 1420)){
-                            get_raise_amount(players, community, main_card_array, player_name, card_back, player_font, round, event_queue, ev, label_font, font, players[play_pos].chips, raise_amount, call_amount, pot_total);
+                            get_raise_amount(players, community, main_card_array, player_name, card_back, player_font, round, event_queue, ev, label_font, font, (players[play_pos].chips - call_amount), raise_amount, call_amount, pot_total);
                             printf("Raise button pressed\n");
                             players[play_pos].action_played = 3;
                             prev_action = players[play_pos].action_played;
