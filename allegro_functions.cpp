@@ -136,28 +136,37 @@ void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMA
 //show hands on screen
 void display_hands(Players players[], Community community, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_BITMAP* card_back, int round){
 
+    //only display hands if they haven't folded
+    if (players[0].folded == false){
     //Player's hand
     al_draw_scaled_rotated_bitmap(main_card_array[players[0].card1_index], 81.5f, 243.0f, 1255.0f, 1300.0f, 1.0f, 1.0f, -0.096f, 0);
     al_draw_scaled_rotated_bitmap(main_card_array[players[0].card2_index], 81.5f, 243.0f, 1305.0f, 1300.0f, 1.0f, 1.0f, 0.096f, 0);
+    }
 
     //bots' hands
-
-    
+    if (players[1].folded == false){
     //bot 1
     al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 400.0+(163/3.0f), 1000.0f, 0.8f, 0.8f, -0.096f, 0);
     al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 400.0-(163/3.0f), 1000.0f, 0.8f, 0.8f, 0.096f, 0);
+    }
 
+    if (players[2].folded == false){
     //bot 2
-    al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 2008.0+(163/3.0f), 1000.0f, 0.8f, 0.8f, -0.096f, 0);
-    al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 2008.0-(163/3.0f), 1000.0f, 0.8f, 0.8f, 0.096f, 0);
+    al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 560.0+(163/3.0f), 400.0f, 0.8f, 0.8f, -0.096f, 0);
+    al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 560.0-(163/3.0f), 400.0f, 0.8f, 0.8f, 0.096f, 0);
+    }
 
+    if (players[3].folded == false){
     //bot 3
     al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 1848.0+(163/3.0f), 400.0f, 0.8f, 0.8f, -0.096f, 0);
     al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 1848.0-(163/3.0f), 400.0f, 0.8f, 0.8f, 0.096f, 0);
+    }
 
+    if (players[4].folded == false){
     //bot 4
-    al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 560.0+(163/3.0f), 400.0f, 0.8f, 0.8f, -0.096f, 0);
-    al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 560.0-(163/3.0f), 400.0f, 0.8f, 0.8f, 0.096f, 0);
+    al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 2008.0+(163/3.0f), 1000.0f, 0.8f, 0.8f, -0.096f, 0);
+    al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 2008.0-(163/3.0f), 1000.0f, 0.8f, 0.8f, 0.096f, 0);
+    }
 
     
     //flop
@@ -269,7 +278,7 @@ bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
 
 bool get_raise_amount(Players players[], Community community, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], char* player_name, ALLEGRO_BITMAP* card_back, ALLEGRO_FONT* player_font, int round, ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* label_font,ALLEGRO_FONT* font, int max_amount, int &raise_amount, int &call_amount, int &pot_total){
     
-    if (max_amount <= 0){
+    if (max_amount == 0){
         return false;
     }
 
@@ -294,8 +303,7 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_BITMAP* ma
         al_flip_display();
         
         //check for aleggro display close or escape key press to exit the function
-        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE ||
-            (ev.type == ALLEGRO_EVENT_KEY_CHAR && ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE)){
+        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE || (ev.type == ALLEGRO_EVENT_KEY_DOWN && ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE)){
             return false;
         }
         
@@ -318,7 +326,7 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_BITMAP* ma
             raise_amount = entered_amount;
             call_amount += raise_amount;
             players[0].chips -= call_amount;
-            pot_total += raise_amount;
+            pot_total += call_amount;
 
             al_clear_to_color(bgColour);
             display_background(font, label_font, player_name, pot_total);

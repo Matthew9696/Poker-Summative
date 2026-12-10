@@ -238,14 +238,17 @@ int get_winner(Players player[]){
 
     for (int i = 1; i < NUMBER_OF_PLAYERS; i++){
 
-        if(player[i].hand_type > player[winner].hand_type){
-            winner = i;
-        }
-        else if (player[i].hand_type == player[winner].hand_type){
-            ties++;
-            ties_position[i] = player[i].hand_type;
+        if (player[i].folded != false){
+            if(player[i].hand_type > player[winner].hand_type){
+                winner = i;
+            }
+            else if (player[i].hand_type == player[winner].hand_type){
+                ties++;
+                ties_position[i] = player[i].hand_type;
+            }
         }
     }
+
     if (ties != 0){
         return 0 - ties;
     }
@@ -268,6 +271,7 @@ void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card
         player[i].card1_index = -1;
         player[i].card2_index = -1;
         player[i].action_played = -1;
+        player[i].folded = false;
 
         //reset card_pointer, shuffle the deck, and deal cards
         card_pointer = 0;
