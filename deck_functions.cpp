@@ -25,7 +25,7 @@ void import_cards(ALLEGRO_BITMAP* main_card_array[DECK_SIZE], int int_card_array
             char card[50];
 
             //create the exact string as the file and load that file into the allegro bitmap array
-            snprintf(card, sizeof(card), "cards/%s_of_%s.png", ranks[j], suits[i]);
+            snprintf(card, sizeof(card), "cards/%s_of_%s.png", ranks[j], suits[i]); 
             int card_index = i * CARD_RANKS + j;
             main_card_array[card_index] = al_load_bitmap(card);
             int_card_array[card_index] = card_index;
@@ -271,8 +271,3 @@ void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card
 }
 
 
-void raise(Players player[], int raise_amount){
-
-    
-
-}
