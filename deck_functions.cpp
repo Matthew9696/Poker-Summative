@@ -25,7 +25,7 @@ void import_cards(ALLEGRO_BITMAP* main_card_array[DECK_SIZE], int int_card_array
             char card[50];
 
             //create the exact string as the file and load that file into the allegro bitmap array
-            snprintf(card, sizeof(card), "cards/%s_of_%s.png", ranks[j], suits[i]); 
+            snprintf(card, sizeof(card), "cards/%s_of_%s.png", ranks[j], suits[i]);
             int card_index = i * CARD_RANKS + j;
             main_card_array[card_index] = al_load_bitmap(card);
             int_card_array[card_index] = card_index;
@@ -232,16 +232,16 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
 }
 
 int get_winner(Players player[]){
-    int winner = -1;
+    int winner = 0;
     int ties = 0;
-    int ties_position[4] = {0};
+    int ties_position[5] = {0};
 
-    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+    for (int i = 1; i < NUMBER_OF_PLAYERS; i++){
 
-        if(player[i].hand_type > winner){
-            winner = player[i].hand_type;
+        if(player[i].hand_type > player[winner].hand_type){
+            winner = i;
         }
-        if (player[i].hand_type == winner){
+        else if (player[i].hand_type == player[winner].hand_type){
             ties++;
             ties_position[i] = player[i].hand_type;
         }

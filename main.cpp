@@ -146,8 +146,8 @@ int main(int argc, char **argv){
 
             //draw and show the current table state
 
-            //start at sb and do bot actions for each bot until the player, then wait for the player's action, then continue with the rest of the bots.
-            int x = play_pos;
+            //start at utg if preflop, else start at sb and do bot actions for each bot until the player, then wait for the player's action, then continue with the rest of the bots.
+
             int turn = 0;
             int call_amount = 0;
             while (turn < NUMBER_OF_PLAYERS){
@@ -158,48 +158,48 @@ int main(int argc, char **argv){
                 display_chips(players, font, player_font);
                 al_flip_display();
                 //if it's the player's turn, let him play his action
-                if (x == 0){
+                if (play_pos == 0){
                     //wait for player's turn
                     while (true){
                         al_wait_for_event(event_queue, &ev);
 
                         //Call/Check Button
                         if (button_pressed(ev, 2120, 1310, 2320, 1420)){
-                            printf("Call button pressed\n");
+                            printf("Call / Check button pressed\n");
                             if (call_amount == 0){
-                                players[x].action_played = 1;
-                                prev_action = players[x].action_played;
+                                players[play_pos].action_played = 1;
+                                prev_action = players[play_pos].action_played;
                             }
 
                             else if (call_amount < 0){
-                                players[x].action_played = 2;
-                                if (players[x].chips < call_amount){
-                                    pot_total += players[x].chips;
-                                    players[x].chips = 0;
+                                players[play_pos].action_played = 2;
+                                if (players[play_pos].chips < call_amount){
+                                    pot_total += players[play_pos].chips;
+                                    players[play_pos].chips = 0;
                                 }
                                 else{
-                                    players[x].chips -= call_amount;
+                                    players[play_pos].chips -= call_amount;
                                     pot_total += call_amount;
                                 }
                             }
 
                             //move chips to the pot
-                            players[x].chips -= call_amount;
+                            players[play_pos].chips -= call_amount;
                             pot_total += call_amount;
                             break;
                         }
                         //Fold Button
                         if (button_pressed(ev, 2340, 1310, 2540, 1420)){
                             printf("Fold button pressed\n");
-                            players[x].action_played = 0;
+                            players[play_pos].action_played = 0;
                             break;
                         }
                         //Raise Button
                         if (button_pressed(ev, 1900, 1310, 2100, 1420)){
-                            get_raise_amount(players, community, main_card_array, player_name, card_back, player_font, round, event_queue, ev, label_font, font, players[x].chips, raise_amount, call_amount, pot_total);
+                            get_raise_amount(players, community, main_card_array, player_name, card_back, player_font, round, event_queue, ev, label_font, font, players[play_pos].chips, raise_amount, call_amount, pot_total);
                             printf("Raise button pressed\n");
-                            players[x].action_played = 3;
-                            prev_action = players[x].action_played;
+                            players[play_pos].action_played = 3;
+                            prev_action = players[play_pos].action_played;
                             break;
                         }
 
@@ -231,17 +231,17 @@ int main(int argc, char **argv){
                 else {
 
                     //make sure the bot hasn't folded
-                    if (players[x].folded == true){
-                        printf("Bot %d has already folded\n", x);
+                    if (players[play_pos].folded == true){
+                        printf("Bot %d has already folded\n", play_pos);
                     }
 
                     else{
-                        int bot_equity = calculate_equity(players, community, int_card_array, x, round);
-                        players[x].action_played = do_bot_action(players, x, bot_equity, sb_pos, prev_action, raise_amount, pot_total, call_amount);
-                        if (prev_action < players[x].action_played){
-                            prev_action = players[x].action_played;
+                        int bot_equity = calculate_equity(players, community, int_card_array, play_pos, round);
+                        players[play_pos].action_played = do_bot_action(players, play_pos, bot_equity, sb_pos, prev_action, raise_amount, pot_total, call_amount);
+                        if (prev_action < players[play_pos].action_played){
+                            prev_action = players[play_pos].action_played;
                         }
-                        printf("Bot %d action: %d\n", x, players[x].action_played);
+                        printf("Bot %d action: %d\n", play_pos, players[play_pos].action_played);
                     }
                 }
 
@@ -260,16 +260,28 @@ int main(int argc, char **argv){
                 }
 
                 //if someone raised, reset the turn counter
-                if (players[x].action_played > 2){
+                if (players[play_pos].action_played > 2){
                     turn = 0;
                 }
 
                 printf("Turns left: %d\n", 5 - turn);
-                x = (x + 1) % NUMBER_OF_PLAYERS;
+                play_pos = (play_pos + 1) % NUMBER_OF_PLAYERS;
                 turn++;
             //end of turn while loop
             }
 
+            //make sure there are still at least 2 players in the hand
+            int folds = 0;
+            for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+                if (players[i].folded == true){
+                    folds++;
+                }
+            }
+            if (folds == NUMBER_OF_PLAYERS - 1){
+                in_hand = false;
+            }
+
+            printf("\n\n");
             round++;
             play_pos = sb_pos;
             if (round >= 4){
@@ -288,6 +300,9 @@ int main(int argc, char **argv){
             printf("Winner: Player %d\n", winner);
             players[winner].chips += pot_total;
         }
+        else if (winner < 0){
+            printf("There were %d ties\n", -winner);
+        }
 
         //wait three second between hands, but let the player close the display
         float end_time = al_get_time() + 3.0;
@@ -303,7 +318,7 @@ int main(int argc, char **argv){
             }
         }
 
-        //start the hand
+        //reset values and start the hand
         next_hand(players, community, main_card_array, int_card_array, card_pointer);
         in_hand = true;
         round = 0;
