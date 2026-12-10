@@ -75,7 +75,10 @@ int main(int argc, char **argv){
     char player_name[256] = "Player";
     int int_card_array[DECK_SIZE] = {};
     int sb_pos = rand() % NUMBER_OF_PLAYERS;
-    int play_pos = sb_pos + 2;
+    int play_pos = (sb_pos + 2) % NUMBER_OF_PLAYERS;
+    int pot_total = 0;
+    int raise_amount = 0;
+    int prev_action = 0;
     
 
     al_set_new_bitmap_flags(ALLEGRO_MIN_LINEAR | ALLEGRO_MAG_LINEAR);
@@ -102,121 +105,213 @@ int main(int argc, char **argv){
     al_register_event_source(event_queue, al_get_mouse_event_source());
     al_register_event_source(event_queue, al_get_keyboard_event_source());
 
-    int option_selected;
+    //title screen while loop
+    int option_selected = -1;
     while (option_selected != 1){
 
         option_selected = title_screen(event_queue, ev, font);
+        //if they exit the game
         if (option_selected == 0){
             end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
         }
+        //if they select the options menu
         if (option_selected == 2){
             int menu_selection = option_screen(event_queue, ev, font);
+            //if they select to exit game
             if (menu_selection == 0){
                 end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
             }
+            //if they select to change their name
             if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
                 end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
             }
+            //if they select option 2
             if (menu_selection == 2){
                 option_selected = 1;
             }
         }
     }
+
     shuffle_cards(main_card_array, int_card_array);
     deal_cards(players, community, int_card_array, card_pointer);
-
-    float equity = calculate_equity(players, community, int_card_array, 0, round);
-    printf("Player 0 equity: %.2f%%\n", equity);
     /*****************************END OF SETUP******************************/
 
     /*****************************START OF RUNNING LOOP*******************************/
     bool running = true;
-
-    int pot_total = 0;
-    int call_amount = 0;
+    bool in_hand = true;
+    
     while (running){
 
+        while(in_hand){
 
-        //clear to background and wait for event
-        al_clear_to_color(bgColour);
-        al_wait_for_event(event_queue, &ev);
-        display_background(font, label_font, player_name);
-        display_hands(players, community, main_card_array, card_back, round);
-        display_chips(players, font, player_font);
+            //draw and show the current table state
 
-        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
-            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
-        }
+            //start at sb and do bot actions for each bot until the player, then wait for the player's action, then continue with the rest of the bots.
+            int x = play_pos;
+            int turn = 0;
+            int call_amount = 0;
+            while (turn < NUMBER_OF_PLAYERS){
 
-        if (button_pressed(ev, 2120, 1310, 2320, 1420)){
-            //output for the call button being pressed, will be replaced with the actual logic later
-            printf("Call button pressed\n");
-            pot_total += call_amount;
+                al_clear_to_color(bgColour);
+                display_background(font, label_font, player_name, pot_total);
+                display_hands(players, community, main_card_array, card_back, round);
+                display_chips(players, font, player_font);
+                al_flip_display();
+                //if it's the player's turn, let him play his action
+                if (x == 0){
+                    //wait for player's turn
+                    while (true){
+                        al_wait_for_event(event_queue, &ev);
+
+                        //Call/Check Button
+                        if (button_pressed(ev, 2120, 1310, 2320, 1420)){
+                            printf("Call button pressed\n");
+                            if (call_amount == 0){
+                                players[x].action_played = 1;
+                                prev_action = players[x].action_played;
+                            }
+
+                            else if (call_amount < 0){
+                                players[x].action_played = 2;
+                                if (players[x].chips < call_amount){
+                                    pot_total += players[x].chips;
+                                    players[x].chips = 0;
+                                }
+                                else{
+                                    players[x].chips -= call_amount;
+                                    pot_total += call_amount;
+                                }
+                            }
+
+                            //move chips to the pot
+                            players[x].chips -= call_amount;
+                            pot_total += call_amount;
+                            break;
+                        }
+                        //Fold Button
+                        if (button_pressed(ev, 2340, 1310, 2540, 1420)){
+                            printf("Fold button pressed\n");
+                            players[x].action_played = 0;
+                            break;
+                        }
+                        //Raise Button
+                        if (button_pressed(ev, 1900, 1310, 2100, 1420)){
+                            get_raise_amount(players, community, main_card_array, player_name, card_back, player_font, round, event_queue, ev, label_font, font, players[x].chips, raise_amount, call_amount, pot_total);
+                            printf("Raise button pressed\n");
+                            players[x].action_played = 3;
+                            prev_action = players[x].action_played;
+                            break;
+                        }
+
+                        //Display Close
+                        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+                            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                        }
+
+                        //Option Button
+                        if (button_pressed(ev, 2305, 50, 2535, 150)){
+                            int menu_selection = option_screen(event_queue, ev, font);
+                            if (menu_selection == 0){
+                                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                            }
+                            if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
+                                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                            }
+                            if (menu_selection == 2){
+                                running = false;
+                            }
+                        }
+
+                    //end of player's turn while loop
+                    }
+                //end of player's turn if statement
+                }
+
+                //play bot action if it's not the player's turn
+                else {
+
+                    //make sure the bot hasn't folded
+                    if (players[x].folded == true){
+                        printf("Bot %d has already folded\n", x);
+                    }
+
+                    else{
+                        int bot_equity = calculate_equity(players, community, int_card_array, x, round);
+                        players[x].action_played = do_bot_action(players, x, bot_equity, sb_pos, prev_action, raise_amount, pot_total, call_amount);
+                        if (prev_action < players[x].action_played){
+                            prev_action = players[x].action_played;
+                        }
+                        printf("Bot %d action: %d\n", x, players[x].action_played);
+                    }
+                }
+
+                //wait one second between player turns, but let the player close the display
+                float end_time = al_get_time() + 1.0;
+                while (true){
+                    float remaining = end_time - al_get_time();
+                    if (remaining <= 0){
+                        break;
+                    }
+                    if (al_wait_for_event_timed(event_queue, &ev, remaining)){
+                        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+                            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                        }
+                    }
+                }
+
+                //if someone raised, reset the turn counter
+                if (players[x].action_played > 2){
+                    turn = 0;
+                }
+
+                printf("Turns left: %d\n", 5 - turn);
+                x = (x + 1) % NUMBER_OF_PLAYERS;
+                turn++;
+            //end of turn while loop
+            }
+
             round++;
-            call_amount = 0;
-
-        }
-
-        if (button_pressed(ev, 2340, 1310, 2540, 1420)){
-            printf("Fold button pressed\n");
-            round++;
-            call_amount = 0;
-
-            continue;
-        }
-
-        if (button_pressed(ev, 1900, 1310, 2100, 1420)){
-            printf("Raise button pressed\n");
-
-            int raise_amount;
-            get_raise_amount(event_queue, ev, label_font, font, players[0].chips, raise_amount, pot_total);
-
-            players[0].chips -= raise_amount;
-            call_amount += raise_amount;
-            pot_total += raise_amount;
-            round++;
-            call_amount = 0;
-
-            
-
-        }
-
-        //resetting the table after 3 rounds of betting, 
-        if (round > 3){
-            round = 0;
-            next_hand(players, community, main_card_array, int_card_array, card_pointer);
-            sb_pos++;
-            if (sb_pos >= NUMBER_OF_PLAYERS){
-                sb_pos = 0;
+            play_pos = sb_pos;
+            if (round >= 4){
+                in_hand = false;
             }
-            pot_total = 0;
+        //end of in_hand while loop
         }
 
-        //button logic for the menu button, 
-        if (button_pressed(ev, 2305, 50, 2535, 150)){
-            int menu_selection = option_screen(event_queue, ev, font);
-            if (menu_selection == 0){
-                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+        //check hand type and get winner
+        for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+            players[i].hand_type = check_hand_type(int_card_array, players, community, i);
+        }
+
+        int winner = get_winner(players);
+        if (winner >= 0){
+            printf("Winner: Player %d\n", winner);
+            players[winner].chips += pot_total;
+        }
+
+        //wait three second between hands, but let the player close the display
+        float end_time = al_get_time() + 3.0;
+        while (true){
+            float remaining = end_time - al_get_time();
+            if (remaining <= 0){
+                break;
             }
-            if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
-                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
-            }
-            if (menu_selection == 2){
-                running = false;
+            if (al_wait_for_event_timed(event_queue, &ev, remaining)){
+                if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                }
             }
         }
 
-        //Diplaying the pot total on the screen
-        al_draw_textf(font, al_map_rgb(255, 255, 255), 1280, 200, ALLEGRO_ALIGN_CENTRE, "Pot: $%d", pot_total);
-        
-
-        //call the bots to make their moves here, will be replaced with actual logic later
-
-
-        if (running){
-            al_flip_display();
-        }
-        }
+        //start the hand
+        next_hand(players, community, main_card_array, int_card_array, card_pointer);
+        in_hand = true;
+        round = 0;
+        sb_pos = (sb_pos + 1) % NUMBER_OF_PLAYERS;
+        play_pos = (sb_pos + 2) % NUMBER_OF_PLAYERS;
+        pot_total = 0;
+        prev_action = 0;
+    }
 
     end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
     return 0;

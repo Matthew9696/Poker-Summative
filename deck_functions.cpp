@@ -231,11 +231,13 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
     return 0;
 }
 
-int compare_hands(Players player[]){
+int get_winner(Players player[]){
     int winner = -1;
     int ties = 0;
     int ties_position[4] = {0};
+
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+
         if(player[i].hand_type > winner){
             winner = player[i].hand_type;
         }
@@ -244,8 +246,8 @@ int compare_hands(Players player[]){
             ties_position[i] = player[i].hand_type;
         }
     }
-    if (ties){
-        return -ties;
+    if (ties != 0){
+        return 0 - ties;
     }
     else{
         return winner;
@@ -255,13 +257,17 @@ int compare_hands(Players player[]){
 void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card_array[DECK_SIZE], int int_card_array[DECK_SIZE], int &card_pointer){
     //set everything back to the default values
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-        for (int j = 0; j < 5; j++){
-        player[i].hand_values[j] = -1;
-        community.card_index[j] = -1;
+        for (int j = 0; j < 7; j++){
+            player[i].hand_values[j] = -1;
+            if (j < 5){
+                community.card_index[j] = -1;
+            }
         }
+        //reset all player.variables
         player[i].hand_type = -1;
         player[i].card1_index = -1;
         player[i].card2_index = -1;
+        player[i].action_played = -1;
 
         //reset card_pointer, shuffle the deck, and deal cards
         card_pointer = 0;
@@ -269,5 +275,3 @@ void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card
         deal_cards(player, community, int_card_array, card_pointer);
     }
 }
-
-
