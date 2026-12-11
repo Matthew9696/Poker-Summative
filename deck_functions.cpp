@@ -251,10 +251,30 @@ int get_winner(Players player[]){
         }
     }
 
+    //check for ties and determine the winner accordingly
+
+    //ties still need to be finished, this checks for high card but if it's a tie there's no way to find out
+    if (ties > 0){
+        for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+            if (player[i].folded == false && player[i].hand_type == player[winner].hand_type){
+                for (int j = 0; j < 5; j++){
+                    if (player[i].hand_values[j] > player[winner].hand_values[j]){
+                        winner = i;
+                        ties = 0;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    
+
     if (ties != 0){
         return 0 - ties;
     }
     else{
+        printf("Winning hand type: %d\n", player[winner].hand_type);
         return winner;
     }
 }

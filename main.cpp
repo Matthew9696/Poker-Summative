@@ -78,8 +78,9 @@ int main(int argc, char **argv){
     int play_pos = (sb_pos + 2) % NUMBER_OF_PLAYERS;
     int pot_total = 0;
     int prev_action = 0;
+    int loses = 0;
+    int call_amount = 0;
     
-
     al_set_new_bitmap_flags(ALLEGRO_MIN_LINEAR | ALLEGRO_MAG_LINEAR);
     ALLEGRO_BITMAP* main_card_array[DECK_SIZE] = {};
     ALLEGRO_BITMAP* card_back = nullptr;
@@ -138,9 +139,26 @@ int main(int argc, char **argv){
     /*****************************START OF RUNNING LOOP*******************************/
     bool running = true;
     bool in_hand = true;
-    int call_amount = 0;
 
     while (running){
+
+        //make sure sb and bb aren't out
+        if (players[sb_pos].out == true){
+            for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+                if (players[sb_pos].out == true){
+                    sb_pos = (sb_pos + 1) % NUMBER_OF_PLAYERS;
+                    i = 0;
+                }
+            }
+        }
+        if (players[(sb_pos + 1) % NUMBER_OF_PLAYERS].out == true){
+            for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+                if (players[(sb_pos + 1) % NUMBER_OF_PLAYERS].out == true){
+                    sb_pos = (sb_pos + 1) % NUMBER_OF_PLAYERS;
+                    i = 0;
+                }
+            }
+        }
 
         //per hand setup
         players[sb_pos].chips -= 1;
@@ -152,21 +170,22 @@ int main(int argc, char **argv){
         players[sb_pos].raise_amount = 1;
         players[(sb_pos + 1) % NUMBER_OF_PLAYERS].raise_amount = 2;
 
-        //first frame of hand
-        al_clear_to_color(bgColour);
-        display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
-        display_hands(players, community, main_card_array, card_back, round);
-        display_chips(players, font, player_font);
-        al_flip_display();
-
         while(in_hand){
 
             //start at utg if preflop, else start at sb and do bot actions for each bot until the player, then wait for the player's action, then continue with the rest of the bots.
             int turn = 0;
             while (turn < NUMBER_OF_PLAYERS){
 
+                //first frame of round
+                al_clear_to_color(bgColour);
+                display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
+                display_hands(players, community, main_card_array, card_back, round);
+                display_chips(players, font, player_font);
+                al_flip_display();
+                
                 //if it's the player's turn, let him play his action
                 if (play_pos == 0 && players[play_pos].folded == false && players[play_pos].chips > 0){
+                    
                     //wait for player's turn
                     while (true){
                         al_wait_for_event(event_queue, &ev);
@@ -240,12 +259,18 @@ int main(int argc, char **argv){
                             if (menu_selection == 0){
                                 end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
                             }
-                            if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
-                                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                            if (menu_selection == 1){
+                                if (!name_change(event_queue, ev, font, player_name)){
+                                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                                }
                             }
-                            if (menu_selection == 2){
-                                running = false;
-                            }
+
+                            //return to the table after any menu choice
+                            al_clear_to_color(bgColour);
+                            display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
+                            display_hands(players, community, main_card_array, card_back, round);
+                            display_chips(players, font, player_font);
+                            al_flip_display();
                         }
 
                     //end of player's turn while loop
@@ -256,7 +281,7 @@ int main(int argc, char **argv){
                 //play bot action if it's not the player's turn
                 else if (play_pos != 0){
                     //make sure the bot hasn't folded
-                    if (players[play_pos].folded == false){
+                    if (players[play_pos].folded == false && players[play_pos].out == false && players[play_pos].chips > 0){
 
                         int bot_equity = calculate_equity(players, community, int_card_array, play_pos, round);
                         players[play_pos].action_played = do_bot_action(players, play_pos, bot_equity, sb_pos, prev_action, pot_total, call_amount, round);
@@ -268,7 +293,7 @@ int main(int argc, char **argv){
                 }
 
                 //only wait if the player hasn't folded
-                if (players[play_pos].folded == false){
+                if (players[play_pos].folded == false && players[play_pos].out == false){
 
                     //wait one second between player turns, but let the player close the display
                     float end_time = al_get_time() + 1.0;
@@ -371,13 +396,29 @@ int main(int argc, char **argv){
         pot_total = 0;
         call_amount = 0;
         for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-            players[i].raise_amount = 0;
-        }
+                if (players[i].chips == 0){
+                    players[i].out = true;
+                }
+                players[i].raise_amount = 0;
+            }
 
-        //Check if the player has lost all their chips
+        //Check if the player has lost or won the game
         if (players[0].chips <= 0){
             printf("You Lost.");
+            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
             return 0;
+        }
+        else {
+            for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+                if (players[i].out == true){
+                    loses++;
+                }
+            }
+            if (loses == NUMBER_OF_PLAYERS - 1){
+                printf("You Won!");
+                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                return 0;
+            }
         }
     }
 

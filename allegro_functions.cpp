@@ -218,14 +218,14 @@ void display_background(Players player[], ALLEGRO_FONT* font, ALLEGRO_FONT* labe
     al_draw_text(label_font, al_map_rgb(255, 255, 255), 2206.0f, 845.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_CENTRE, "Bot 4");
 
     //call, fold, and raise buttons
+    if (player[0].out == false && player[0].folded == false){
     al_draw_filled_rounded_rectangle(1900, 1310, 2100, 1420, 15, 15, al_map_rgb(23,55,23));
     al_draw_text(font, al_map_rgb(255, 255, 255), 2000, 1310 + (110 - al_get_font_line_height(font)) / 2.0f, ALLEGRO_ALIGN_CENTRE, "Raise");
     al_draw_filled_rounded_rectangle(2120, 1310, 2320, 1420, 15, 15, al_map_rgb(23,55,23));
     al_draw_text(font, al_map_rgb(255, 255, 255), 2220, 1310 + (110 - al_get_font_line_height(font)) / 2.0f, ALLEGRO_ALIGN_CENTRE, message);
-
-    
     al_draw_filled_rounded_rectangle(2340, 1310, 2540, 1420, 15, 15, al_map_rgb(23,55,23));
     al_draw_text(font, al_map_rgb(255, 255, 255), 2440, 1310 + (110 - al_get_font_line_height(font)) / 2.0f, ALLEGRO_ALIGN_CENTRE, "Fold");
+    }
 
     //option button in top right corner
     al_draw_filled_rounded_rectangle(2305, 50, 2535, 150, 15, 15, al_map_rgb(23,55,23));
