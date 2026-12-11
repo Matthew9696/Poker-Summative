@@ -136,28 +136,37 @@ void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMA
 //show hands on screen
 void display_hands(Players players[], Community community, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_BITMAP* card_back, int round){
 
+    //only display hands if they haven't folded
+    if (players[0].out == false && players[0].folded == false){
     //Player's hand
     al_draw_scaled_rotated_bitmap(main_card_array[players[0].card1_index], 81.5f, 243.0f, 1255.0f, 1300.0f, 1.0f, 1.0f, -0.096f, 0);
     al_draw_scaled_rotated_bitmap(main_card_array[players[0].card2_index], 81.5f, 243.0f, 1305.0f, 1300.0f, 1.0f, 1.0f, 0.096f, 0);
+    }
 
     //bots' hands
-
-    
+    if (players[1].out == false && players[1].folded == false){
     //bot 1
     al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 400.0+(163/3.0f), 1000.0f, 0.8f, 0.8f, -0.096f, 0);
     al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 400.0-(163/3.0f), 1000.0f, 0.8f, 0.8f, 0.096f, 0);
+    }
 
+    if (players[2].out == false && players[2].folded == false){
     //bot 2
-    al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 2008.0+(163/3.0f), 1000.0f, 0.8f, 0.8f, -0.096f, 0);
-    al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 2008.0-(163/3.0f), 1000.0f, 0.8f, 0.8f, 0.096f, 0);
+    al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 560.0+(163/3.0f), 400.0f, 0.8f, 0.8f, -0.096f, 0);
+    al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 560.0-(163/3.0f), 400.0f, 0.8f, 0.8f, 0.096f, 0);
+    }
 
+    if (players[3].out == false && players[3].folded == false){
     //bot 3
     al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 1848.0+(163/3.0f), 400.0f, 0.8f, 0.8f, -0.096f, 0);
     al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 1848.0-(163/3.0f), 400.0f, 0.8f, 0.8f, 0.096f, 0);
+    }
 
+    if (players[4].out == false && players[4].folded == false){
     //bot 4
-    al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 560.0+(163/3.0f), 400.0f, 0.8f, 0.8f, -0.096f, 0);
-    al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 560.0-(163/3.0f), 400.0f, 0.8f, 0.8f, 0.096f, 0);
+    al_draw_scaled_rotated_bitmap(card_back, 163.0f, 243.0f, 2008.0+(163/3.0f), 1000.0f, 0.8f, 0.8f, -0.096f, 0);
+    al_draw_scaled_rotated_bitmap(card_back, 0.0f, 243.0f, 2008.0-(163/3.0f), 1000.0f, 0.8f, 0.8f, 0.096f, 0);
+    }
 
     
     //flop
@@ -179,7 +188,7 @@ void display_hands(Players players[], Community community, ALLEGRO_BITMAP* main_
 }
 
 //show background elements of the game
-void display_background(ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, const char* player_name, int pot_total){
+void display_background(ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, const char* player_name, int pot_total, int sb_pos){
 
     //community cards background
     al_draw_filled_ellipse(1280.0f, 671.5f, 630.0f, 210.0f, al_map_rgb(23,55,23));
@@ -212,6 +221,37 @@ void display_background(ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, const char
 
     //display the pot total on the screen 
     al_draw_textf(font, al_map_rgb(255, 255, 255), 1280, 200, ALLEGRO_ALIGN_CENTRE, "Pot: $%d",  pot_total);
+
+    //display button position
+
+    if (sb_pos == 1){
+    //player 1
+    al_draw_filled_circle(1482.5f, 1225.0f, 48, al_map_rgb(255, 255, 255));
+    al_draw_text(label_font, al_map_rgb(0, 0, 0), 1482.5f, 1225.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_CENTRE, "BTN");
+    }
+
+    if (sb_pos == 2){
+    //bot 1
+    al_draw_filled_circle(552.0f, 940.0f, 45, al_map_rgb(255, 255, 255));
+    al_draw_text(label_font, al_map_rgb(0, 0, 0), 552.0f, 940.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_CENTRE, "BTN");
+    }
+
+    if (sb_pos == 3){
+    //bot 2
+    al_draw_filled_circle(712.0f, 340.0f, 45, al_map_rgb(255, 255, 255));
+    al_draw_text(label_font, al_map_rgb(0, 0, 0), 712.0f, 340.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_CENTRE, "BTN");
+    }
+
+    if (sb_pos == 4){
+    //bot 3
+    al_draw_filled_circle(1696.0f, 340.0f, 45, al_map_rgb(255, 255, 255));
+    al_draw_text(label_font, al_map_rgb(0, 0, 0), 1696.0f, 340.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_CENTRE, "BTN");
+    }
+    if (sb_pos == 0){
+    //bot 4
+    al_draw_filled_circle(1856.0f, 940.0f, 45, al_map_rgb(255, 255, 255));
+    al_draw_text(label_font, al_map_rgb(0, 0, 0), 1856.0f, 940.0f - (al_get_font_line_height(label_font) / 2.0f), ALLEGRO_ALIGN_CENTRE, "BTN");
+    }
 }
 
 void display_chips(Players players[], ALLEGRO_FONT* font, ALLEGRO_FONT* player_font){
@@ -267,9 +307,9 @@ bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
     }
 }
 
-bool get_raise_amount(Players players[], Community community, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], char* player_name, ALLEGRO_BITMAP* card_back, ALLEGRO_FONT* player_font, int round, ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* label_font,ALLEGRO_FONT* font, int max_amount, int &raise_amount, int &call_amount, int &pot_total){
+bool get_raise_amount(Players players[], Community community, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], char* player_name, ALLEGRO_BITMAP* card_back, ALLEGRO_FONT* player_font, int round, ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* label_font,ALLEGRO_FONT* font, int max_amount, int &raise_amount, int &call_amount, int &pot_total, int sb_pos){
     
-    if (max_amount <= 0){
+    if (max_amount == 0){
         return false;
     }
 
@@ -280,7 +320,7 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_BITMAP* ma
     while (true){
 
         al_clear_to_color(bgColour);
-        display_background(font, label_font, player_name, pot_total);
+        display_background(font, label_font, player_name, pot_total, sb_pos);
         display_hands(players, community, main_card_array, card_back, round);
         display_chips(players, font, player_font);
 
@@ -294,8 +334,7 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_BITMAP* ma
         al_flip_display();
         
         //check for aleggro display close or escape key press to exit the function
-        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE ||
-            (ev.type == ALLEGRO_EVENT_KEY_CHAR && ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE)){
+        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE || (ev.type == ALLEGRO_EVENT_KEY_DOWN && ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE)){
             return false;
         }
         
@@ -318,10 +357,10 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_BITMAP* ma
             raise_amount = entered_amount;
             call_amount += raise_amount;
             players[0].chips -= call_amount;
-            pot_total += raise_amount;
+            pot_total += call_amount;
 
             al_clear_to_color(bgColour);
-            display_background(font, label_font, player_name, pot_total);
+            display_background(font, label_font, player_name, pot_total, sb_pos);
             display_hands(players, community, main_card_array, card_back, round);
             display_chips(players, font, player_font);
             al_flip_display();

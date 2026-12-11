@@ -100,6 +100,8 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
         suit_counts[suit]++;
     }
 
+
+    /*
     //add quads into the hand_values array
     for (int i = 12; i >= 0; i--){
         if(rank_counts[i] == 4){
@@ -136,6 +138,7 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
             }
         }
     }
+    */
     //add the remaining high cards from high to low 
     for (int i = 12; i >= 0; i--){
         if(hand_index_pointer >= 5){
@@ -232,20 +235,22 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
 }
 
 int get_winner(Players player[]){
-    int winner = 0;
+    int winner = -1;
     int ties = 0;
-    int ties_position[5] = {0};
 
-    for (int i = 1; i < NUMBER_OF_PLAYERS; i++){
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
 
-        if(player[i].hand_type > player[winner].hand_type){
-            winner = i;
-        }
-        else if (player[i].hand_type == player[winner].hand_type){
-            ties++;
-            ties_position[i] = player[i].hand_type;
+        if (player[i].folded == false){
+            if(winner == -1 || player[i].hand_type > player[winner].hand_type){
+                winner = i;
+                ties = 0;
+            }
+            else if (player[i].hand_type == player[winner].hand_type){
+                ties++;
+            }
         }
     }
+
     if (ties != 0){
         return 0 - ties;
     }
@@ -257,21 +262,22 @@ int get_winner(Players player[]){
 void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card_array[DECK_SIZE], int int_card_array[DECK_SIZE], int &card_pointer){
     //set everything back to the default values
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-        for (int j = 0; j < 7; j++){
+        for (int j = 0; j < 5; j++){
             player[i].hand_values[j] = -1;
-            if (j < 5){
-                community.card_index[j] = -1;
-            }
+            community.card_index[j] = -1;
         }
         //reset all player.variables
         player[i].hand_type = -1;
         player[i].card1_index = -1;
         player[i].card2_index = -1;
         player[i].action_played = -1;
-
-        //reset card_pointer, shuffle the deck, and deal cards
-        card_pointer = 0;
-        shuffle_cards(main_card_array, int_card_array);
-        deal_cards(player, community, int_card_array, card_pointer);
+        if (player[i].chips >= 0){
+            player[i].folded = false;
+        }
     }
+
+    //reset card_pointer, shuffle the deck, and deal cards once all players are reset
+    card_pointer = 0;
+    shuffle_cards(main_card_array, int_card_array);
+    deal_cards(player, community, int_card_array, card_pointer);
 }

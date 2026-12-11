@@ -166,7 +166,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             pot_total += call_amount;
             return 2;
         }
-        else if (prev_action == 0 && call_amount == 0){
+        else if (call_amount == 0){
             return 1;
         }
         else{
@@ -209,7 +209,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             pot_total += call_amount;
             return 2;
         }
-        else if (prev_action == 0 && call_amount == 0){
+        else if (call_amount == 0){
             return 1;
         }
         else{
@@ -253,7 +253,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             pot_total += call_amount;
             return 2;
         }
-        else if (prev_action == 0 && call_amount == 0){
+        else if (call_amount == 0){
             return 1;
         }
         else{
