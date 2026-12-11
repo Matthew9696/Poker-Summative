@@ -49,6 +49,7 @@ void display_hands(Players players[], Community community, ALLEGRO_BITMAP* main_
 void display_background(Players player[], ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, const char* player_name, int pot_total, int sb_pos, int call_amount);
 void display_chips(Players players[], ALLEGRO_FONT* font, ALLEGRO_FONT* player_font);
 void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card_array[DECK_SIZE], int int_card_array[DECK_SIZE], int &card_pointer);
+void display_bot_hands(Players players[], ALLEGRO_BITMAP *main_card_array[]);
 int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font);
 int check_hand_type(int int_card_array[52], Players player[], Community community, int player_index);
 int option_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font);

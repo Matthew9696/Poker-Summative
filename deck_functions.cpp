@@ -100,8 +100,6 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
         suit_counts[suit]++;
     }
 
-
-    /*
     //add quads into the hand_values array
     for (int i = 12; i >= 0; i--){
         if(rank_counts[i] == 4){
@@ -138,7 +136,7 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
             }
         }
     }
-    */
+    
     //add the remaining high cards from high to low 
     for (int i = 12; i >= 0; i--){
         if(hand_index_pointer >= 5){
@@ -268,7 +266,7 @@ int get_winner(Players player[]){
         }
     }
 
-    
+
 
     if (ties != 0){
         return 0 - ties;

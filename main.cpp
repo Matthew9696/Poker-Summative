@@ -360,6 +360,13 @@ int main(int argc, char **argv){
         //end of in_hand while loop
         }
 
+        al_clear_to_color(bgColour);
+        display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
+        display_bot_hands(players, main_card_array);
+        display_hands(players, community, main_card_array, card_back, round);
+        display_chips(players, font, player_font);
+        al_flip_display();
+
         //check hand type and get winner
         for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
             players[i].hand_type = check_hand_type(int_card_array, players, community, i);
@@ -374,7 +381,7 @@ int main(int argc, char **argv){
         }
 
         //wait three second between hands, but let the player close the display
-        float end_time = al_get_time() + 3.0;
+        float end_time = al_get_time() + 20.0;
         while (true){
             float remaining = end_time - al_get_time();
             if (remaining <= 0){
