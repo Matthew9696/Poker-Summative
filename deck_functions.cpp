@@ -232,60 +232,67 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
     return 0;
 }
 
-//find winner of hand
-int get_winner(Players player[]){
-    int winner = -1;
-    int ties = 0;
-
-    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-
-        if (player[i].folded == false){
-            if(winner == -1 || player[i].hand_type > player[winner].hand_type){
-                winner = i;
-                ties = 0;
-            }
-            else if (player[i].hand_type == player[winner].hand_type){
-                ties++;
-            }
+//returns >0 if a is better, <0 if worse, 0 if tied
+static int compare_hands(const Players &a, const Players &b){
+    if (a.hand_type != b.hand_type){
+        return a.hand_type > b.hand_type ? 1 : -1;
+    }
+    for (int j = 0; j < 5; j++){
+        if (a.hand_values[j] != b.hand_values[j]){
+            return a.hand_values[j] > b.hand_values[j] ? 1 : -1;
         }
     }
-
-    //check for ties and determine the winner accordingly
-    if (ties > 0){
-        for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-            if (player[i].out == false && player[i].folded == false && player[i].hand_type == player[winner].hand_type){
-                for (int j = 0; j < 5; j++){
-                    //check for better hand
-                    if (player[i].hand_values[j] > player[winner].hand_values[j]){
-                        winner = i;
-                        ties = 0;
-                        break;
-                    }
-                    //check for worse hand
-                    if (player[i].hand_values[j] < player[winner].hand_values[j]){
-                        ties = 0;
-                        break;
-                    }
-                    //check for tie
-                    if (player[i].hand_values[j] == player[winner].hand_values[j] && j == 4){
-                        ties++;
-                    }
-                }
-            }
-        }
-    }
-
-
-
-    if (ties != 0){
-        return 0 - ties;
-    }
-    else{
-        printf("Winning hand type: %d\n", player[winner].hand_type);
-        return winner;
-    }
+    return 0;
 }
 
+//find winner of hand, wins_array is ordered winner first, then everyone else
+int get_winner(Players player[], int ties_array[NUMBER_OF_PLAYERS], int wins_array[NUMBER_OF_PLAYERS]){
+    int count = 0;
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+        ties_array[i] = 0;
+    }
+
+    //insert eligible players in sorted order
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+        if (player[i].folded || player[i].out){
+            continue;
+        }
+        int pos = count;
+        while (pos > 0 && compare_hands(player[i], player[wins_array[pos - 1]]) > 0){
+            wins_array[pos] = wins_array[pos - 1];
+            pos--;
+        }
+        wins_array[pos] = i;
+        count++;
+    }
+
+    //everyone else goes last
+    int eligible = count;
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+        if (player[i].folded || player[i].out){
+            wins_array[count++] = i;
+        }
+    }
+
+    int winner = wins_array[0];
+    int ties = 0;
+    for (int i = 1; i < eligible; i++){
+        if (compare_hands(player[wins_array[i]], player[winner]) == 0){
+            ties++;
+        }
+    }
+
+    printf("Winning hand type: %d\n", player[winner].hand_type);
+    if (ties > 0){
+        for (int i = 0; i <= ties; i++){
+            ties_array[wins_array[i]] = 1;
+        }
+        return 0 - (ties + 1);
+    }
+    return winner;
+}
+
+//reset needed values
 void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card_array[DECK_SIZE], int int_card_array[DECK_SIZE], int &card_pointer){
     //set everything back to the default values
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
@@ -309,4 +316,9 @@ void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card
     card_pointer = 0;
     shuffle_cards(main_card_array, int_card_array);
     deal_cards(player, community, int_card_array, card_pointer);
+}
+
+//divvy the pot respectively
+void divvy_pot(Players player[], int wins_array[NUMBER_OF_PLAYERS], int ties_array[NUMBER_OF_PLAYERS], int &pot_total){
+
 }

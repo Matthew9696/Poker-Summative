@@ -110,6 +110,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
         player[player_index].chips -= to_call;
         pot_total += to_call;
         player[player_index].raise_amount += to_call;
+        player[player_index].called += to_call;
         return 2;
     }
 
@@ -196,7 +197,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
         else{
 
             if (sb_pos == player_index && call_amount == 2){
-                return 1; //check option for small blind with no call amount
+                return 1;
             }
 
             player[player_index].folded = true;
@@ -252,7 +253,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
         else{
 
             if (sb_pos == player_index && call_amount == 2){
-                return 1; //check option for small blind with no call amount
+                return 1;
             }
 
             player[player_index].folded = true;
@@ -316,8 +317,6 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             return 0;
         }
     }
-    
-    //logiiiiic
 
     //return -1 in case of error
     return -1;

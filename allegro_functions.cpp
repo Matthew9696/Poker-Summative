@@ -58,7 +58,7 @@ bool initialize_allegro(ALLEGRO_DISPLAY*& display){
 //function to check if a button was clicked
 bool button_pressed(ALLEGRO_EVENT event, int button_x, int button_y, int button_x2, int button_y2) {
     //check event type
-    if (event.type == ALLEGRO_EVENT_MOUSE_BUTTON_UP) {
+    if (event.type == ALLEGRO_EVENT_MOUSE_BUTTON_DOWN) {
         int mouse_x = event.mouse.x;
         int mouse_y = event.mouse.y;
 
@@ -279,6 +279,7 @@ void display_background(Players player[], ALLEGRO_FONT* font, ALLEGRO_FONT* labe
     }
 }
 
+//show chip count for each player
 void display_chips(Players players[], ALLEGRO_FONT* font, ALLEGRO_FONT* player_font){
     const float chip_x[NUMBER_OF_PLAYERS] = {1032.5f, 202.0f, 362.0f, 2046.0f, 2206.0f};
     const float chip_y[NUMBER_OF_PLAYERS] = {1225.0f, 940.0f, 340.0f, 340.0f, 940.0f};
@@ -290,6 +291,7 @@ void display_chips(Players players[], ALLEGRO_FONT* font, ALLEGRO_FONT* player_f
     }
 }
 
+//change player name
 bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font, char player_name[256]){
     char input[256];
     snprintf(input, sizeof(input), "%s", player_name);
@@ -332,6 +334,7 @@ bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
     }
 }
 
+//get the raise amount from the player
 bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], char* player_name, ALLEGRO_BITMAP* card_back, ALLEGRO_FONT* player_font, int round, ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* label_font,ALLEGRO_FONT* font, int max_amount, int &call_amount, int &pot_total, int sb_pos, ALLEGRO_SAMPLE* sample){
     
     if (max_amount == 0){
@@ -394,6 +397,7 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* d
             display_background(players ,font, label_font, player_name, pot_total, sb_pos, call_amount);
             display_hands(players, community, main_card_array, card_back, round);
             display_chips(players, font, player_font);
+            display_action(players, label_font);
             al_flip_display();
 
             return true;
@@ -415,29 +419,6 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* d
         }
     }
 }
-//taken from the eample given to us by you (Ms Cullum)
-int play_music(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_DISPLAY* display, ALLEGRO_SAMPLE* sample){
-
-    // I found the music on this free website: https://5226399-ost-grand-theft-auto-v.mp3.pm/song/88717331-welcome-to-los-santos/
-
-    /* LOOPS THE SAMPLE UNTIL DISPLAY CLOSES */
-    
-    al_play_sample(sample, 1.0, 0.0,1.0,ALLEGRO_PLAYMODE_LOOP,NULL);
-
-    al_rest(10.0);
-
-    al_destroy_display(display);
-    al_destroy_sample(sample);
-    al_stop_samples();
-    al_destroy_event_queue(event_queue);
-    /*
-    al_destroy_display(display);
-    al_destroy_sample(sample);
-    */
-        return 1;
-    }
-
-
 
 void display_bot_hands(Players players[], ALLEGRO_BITMAP *main_card_array[]){
     
@@ -468,7 +449,7 @@ void display_bot_hands(Players players[], ALLEGRO_BITMAP *main_card_array[]){
 }
 
 //show raise amount
-void display_action(Players player[], int player_index, ALLEGRO_FONT *Label_font){
+void display_action(Players player[], ALLEGRO_FONT *Label_font){
 
     //taken from chip position for each player and subtract 100 from y
     const float chip_x[NUMBER_OF_PLAYERS] = {1032.5f, 202.0f, 362.0f, 2046.0f, 2206.0f};
