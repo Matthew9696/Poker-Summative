@@ -6,6 +6,8 @@
 #include <allegro5/allegro_native_dialog.h>
 #include <allegro5/allegro_primitives.h>
 #include <allegro5/allegro_font.h>
+#include <allegro5/allegro_audio.h>
+#include <allegro5/allegro_acodec.h>
 #include "setup.hpp"
 
 int main(int argc, char **argv){
@@ -64,6 +66,16 @@ int main(int argc, char **argv){
         return 1;
     }
 
+    // found the music on this free website: https://5226399-ost-grand-theft-auto-v.mp3.pm/song/88717331-welcome-to-los-santos/
+    ALLEGRO_SAMPLE *sample= al_load_sample("assets/main_theme.wav");
+    
+    if (!sample){
+        printf( "Audio clip sample not loaded!\nX" );
+        al_destroy_sample(sample);
+        al_destroy_display(display);
+        return 1;
+    }
+
     //random time
     srand(time(NULL));
 
@@ -92,11 +104,13 @@ int main(int argc, char **argv){
         al_destroy_font(label_font);
         al_destroy_font(font);
         al_destroy_display(display);
+        al_destroy_sample(sample);
         return 1;
     }
 
     //importing the card bitmaps into the matrix
     import_cards(main_card_array, int_card_array);
+    al_play_sample(sample, 1.0, 0.0, 1.0, ALLEGRO_PLAYMODE_LOOP, NULL);
 
     //create event queue
     ALLEGRO_EVENT_QUEUE *event_queue = al_create_event_queue();
@@ -112,18 +126,18 @@ int main(int argc, char **argv){
         option_selected = title_screen(event_queue, ev, font);
         //if they exit the game
         if (option_selected == 0){
-            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
         }
         //if they select the options menu
         if (option_selected == 2){
             int menu_selection = option_screen(event_queue, ev, font);
             //if they select to exit game
             if (menu_selection == 0){
-                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
             }
             //if they select to change their name
             if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
-                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
             }
             //if they select option 2
             if (menu_selection == 2){
@@ -163,6 +177,10 @@ int main(int argc, char **argv){
         //per hand setup
         players[sb_pos].chips -= 1;
         players[(sb_pos + 1) % NUMBER_OF_PLAYERS].chips -= 2;
+        players[sb_pos].called = 1;
+        players[(sb_pos + 1) % NUMBER_OF_PLAYERS].called = 2;
+        players[sb_pos].raise_amount = 1;
+        players[(sb_pos + 1) % NUMBER_OF_PLAYERS].raise_amount = 2;
         players[sb_pos].action_played = 2;
         players[(sb_pos + 1) % NUMBER_OF_PLAYERS].action_played = 2;
         pot_total += 3;
@@ -181,6 +199,7 @@ int main(int argc, char **argv){
                 display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
                 display_hands(players, community, main_card_array, card_back, round);
                 display_chips(players, font, player_font);
+                display_action(players, play_pos, label_font);
                 al_flip_display();
                 
                 //if it's the player's turn, let him play his action
@@ -199,6 +218,7 @@ int main(int argc, char **argv){
                             }
                             else{
                                 players[play_pos].action_played = 2;
+                                prev_action = players[play_pos].action_played;
                             }
 
                             //move chips to the pot, only paying what hasn't already been put in this round
@@ -209,6 +229,7 @@ int main(int argc, char **argv){
                             players[play_pos].chips -= to_call;
                             pot_total += to_call;
                             players[play_pos].raise_amount += to_call;
+                            players[play_pos].called += to_call;
                             break;
                         }
                         //Fold Button
@@ -220,7 +241,7 @@ int main(int argc, char **argv){
                         }
                         //Raise Button
                         if (button_pressed(ev, 1900, 1310, 2100, 1420)){
-                            bool raise_check = get_raise_amount(players, community, display, main_card_array, player_name, card_back, player_font, round, event_queue, ev, label_font, font, (players[play_pos].chips - (call_amount - players[play_pos].raise_amount)), call_amount, pot_total, sb_pos);
+                            bool raise_check = get_raise_amount(players, community, display, main_card_array, player_name, card_back, player_font, round, event_queue, ev, label_font, font, (players[play_pos].chips - (call_amount - players[play_pos].raise_amount)), call_amount, pot_total, sb_pos, sample);
                             if (!raise_check){
                                 printf("Raise cancelled; calling\n");
                                 if (call_amount - players[play_pos].raise_amount <= 0){
@@ -235,6 +256,7 @@ int main(int argc, char **argv){
                                     }
                                     players[play_pos].chips -= amount_to_call;
                                     pot_total += amount_to_call;
+                                    players[play_pos].called += amount_to_call;
                                     players[play_pos].raise_amount += amount_to_call;
                                     prev_action = players[play_pos].action_played;
                                 }
@@ -250,18 +272,18 @@ int main(int argc, char **argv){
 
                         //Display Close
                         if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
-                            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
                         }
 
                         //Option Button
                         if (button_pressed(ev, 2305, 50, 2535, 150)){
                             int menu_selection = option_screen(event_queue, ev, font);
                             if (menu_selection == 0){
-                                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
                             }
                             if (menu_selection == 1){
                                 if (!name_change(event_queue, ev, font, player_name)){
-                                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
                                 }
                             }
 
@@ -270,6 +292,7 @@ int main(int argc, char **argv){
                             display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
                             display_hands(players, community, main_card_array, card_back, round);
                             display_chips(players, font, player_font);
+                            display_action(players, play_pos, label_font);
                             al_flip_display();
                         }
 
@@ -304,7 +327,7 @@ int main(int argc, char **argv){
                         }
                         if (al_wait_for_event_timed(event_queue, &ev, remaining)){
                             if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
-                                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
                             }
                         }
                     }
@@ -312,7 +335,7 @@ int main(int argc, char **argv){
                 else if (players[0].folded){
                     while (al_get_next_event(event_queue, &ev)){
                         if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
-                            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
                         }
                     }
                 }
@@ -326,6 +349,7 @@ int main(int argc, char **argv){
                 display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
                 display_hands(players, community, main_card_array, card_back, round);
                 display_chips(players, font, player_font);
+                display_action(players, play_pos, label_font);
                 al_flip_display();
 
                 //make sure there are still at least 2 players in the hand
@@ -352,6 +376,7 @@ int main(int argc, char **argv){
             call_amount = 0;
             for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
                 players[i].raise_amount = 0;
+                players[i].called = 0;
             }
 
             if (round >= 4){
@@ -365,6 +390,7 @@ int main(int argc, char **argv){
         display_bot_hands(players, main_card_array);
         display_hands(players, community, main_card_array, card_back, round);
         display_chips(players, font, player_font);
+        display_action(players, play_pos, label_font);
         al_flip_display();
 
         //check hand type and get winner
@@ -389,7 +415,7 @@ int main(int argc, char **argv){
             }
             if (al_wait_for_event_timed(event_queue, &ev, remaining)){
                 if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
-                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
                 }
             }
         }
@@ -412,7 +438,7 @@ int main(int argc, char **argv){
         //Check if the player has lost or won the game
         if (players[0].chips <= 0){
             printf("You Lost.");
-            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
             return 0;
         }
         else {
@@ -423,12 +449,12 @@ int main(int argc, char **argv){
             }
             if (loses == NUMBER_OF_PLAYERS - 1){
                 printf("You Won!");
-                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
                 return 0;
             }
         }
     }
 
-    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
     return 0;
 }

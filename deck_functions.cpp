@@ -232,6 +232,7 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
     return 0;
 }
 
+//find winner of hand
 int get_winner(Players player[]){
     int winner = -1;
     int ties = 0;
@@ -250,16 +251,24 @@ int get_winner(Players player[]){
     }
 
     //check for ties and determine the winner accordingly
-
-    //ties still need to be finished, this checks for high card but if it's a tie there's no way to find out
     if (ties > 0){
         for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-            if (player[i].folded == false && player[i].hand_type == player[winner].hand_type){
+            if (player[i].out == false && player[i].folded == false && player[i].hand_type == player[winner].hand_type){
                 for (int j = 0; j < 5; j++){
+                    //check for better hand
                     if (player[i].hand_values[j] > player[winner].hand_values[j]){
                         winner = i;
                         ties = 0;
                         break;
+                    }
+                    //check for worse hand
+                    if (player[i].hand_values[j] < player[winner].hand_values[j]){
+                        ties = 0;
+                        break;
+                    }
+                    //check for tie
+                    if (player[i].hand_values[j] == player[winner].hand_values[j] && j == 4){
+                        ties++;
                     }
                 }
             }
@@ -289,6 +298,8 @@ void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card
         player[i].card1_index = -1;
         player[i].card2_index = -1;
         player[i].action_played = -1;
+        player[i].called = 0;
+        player[i].raise_amount = 0;
         if (player[i].chips >= 0){
             player[i].folded = false;
         }

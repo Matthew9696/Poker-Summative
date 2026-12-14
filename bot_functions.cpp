@@ -157,6 +157,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             }
             pot_total += player[player_index].chips;
             player[player_index].raise_amount += player[player_index].chips;
+            player[player_index].called += player[player_index].chips;
             player[player_index].chips = 0;
             return result;
         }
@@ -174,6 +175,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             player[player_index].chips -= to_call;
             pot_total += to_call;
             player[player_index].raise_amount += to_call;
+            player[player_index].called += to_call;
             return result;
         }
 
@@ -185,6 +187,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             player[player_index].chips -= to_call;
             pot_total += to_call;
             player[player_index].raise_amount += to_call;
+            player[player_index].called += to_call;
             return 2;
         }
         else if (call_amount == 0){
@@ -209,6 +212,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
                 result = 3;
             }
             pot_total += player[player_index].chips;
+            player[player_index].called += player[player_index].chips;
             player[player_index].raise_amount += player[player_index].chips;
             player[player_index].chips = 0;
             return result;
@@ -227,6 +231,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             player[player_index].chips -= to_call;
             pot_total += to_call;
             player[player_index].raise_amount += to_call;
+            player[player_index].called += to_call;
             return result;
         }
 
@@ -237,6 +242,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             }
             player[player_index].chips -= to_call;
             pot_total += to_call;
+            player[player_index].called += to_call;
             player[player_index].raise_amount += to_call;
             return 2;
         }
@@ -265,6 +271,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             }
             pot_total += player[player_index].chips;
             player[player_index].raise_amount += player[player_index].chips;
+            player[player_index].called += player[player_index].chips;
             player[player_index].chips = 0;
             return result;
         }
@@ -281,6 +288,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             }
             player[player_index].chips -= to_call;
             pot_total += to_call;
+            player[player_index].called += to_call;
             player[player_index].raise_amount += to_call;
             return result;
         }
@@ -293,6 +301,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             player[player_index].chips -= to_call;
             pot_total += to_call;
             player[player_index].raise_amount += to_call;
+            player[player_index].called += to_call;
             return 2;
         }
         else if (call_amount == 0){
@@ -307,6 +316,8 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
             return 0;
         }
     }
+    
+    //logiiiiic
 
     //return -1 in case of error
     return -1;

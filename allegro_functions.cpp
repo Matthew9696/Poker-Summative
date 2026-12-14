@@ -37,6 +37,20 @@ bool initialize_allegro(ALLEGRO_DISPLAY*& display){
     al_install_mouse();
     al_install_keyboard();
 
+    //audio must be installed, codecs initialized, and a sample slot reserved before loading/playing
+    if (!al_install_audio()) {
+        printf("Failed to install audio.\n");
+        return false;
+    }
+    if (!al_init_acodec_addon()) {
+        printf("Failed to initialize audio codecs.\n");
+        return false;
+    }
+    if (!al_reserve_samples(1)) {
+        printf("Failed to reserve audio samples.\n");
+        return false;
+    }
+
     //successfull initialization
     return true;
 }
@@ -115,7 +129,7 @@ int option_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FO
 }
 
 //function that ends the code
-void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_FONT* player_font, ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, bool error){
+void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_FONT* player_font, ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, ALLEGRO_SAMPLE* sample, bool error){
     
     //destroy all bitmaps, display, and event queue
     for(int i = 0; i < DECK_SIZE; i++){
@@ -129,6 +143,8 @@ void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMA
     al_destroy_font(player_font);
     al_destroy_font(font);
     al_destroy_font(label_font);
+    al_destroy_sample(sample);
+    al_stop_samples();
 
     //if there was an error, exit with an error code, otherwise exit normally
     if(error){exit(1);}
@@ -316,7 +332,7 @@ bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
     }
 }
 
-bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], char* player_name, ALLEGRO_BITMAP* card_back, ALLEGRO_FONT* player_font, int round, ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* label_font,ALLEGRO_FONT* font, int max_amount, int &call_amount, int &pot_total, int sb_pos){
+bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], char* player_name, ALLEGRO_BITMAP* card_back, ALLEGRO_FONT* player_font, int round, ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* label_font,ALLEGRO_FONT* font, int max_amount, int &call_amount, int &pot_total, int sb_pos, ALLEGRO_SAMPLE* sample){
     
     if (max_amount == 0){
         return false;
@@ -343,7 +359,7 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* d
         al_flip_display();
         
         if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
-            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, false);
+            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
 
         }
         //check for aleggro display close or escape key press to exit the function
@@ -372,6 +388,7 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* d
             players[0].chips -= to_pay;
             pot_total += to_pay;
             players[0].raise_amount = call_amount;
+            players[0].called += to_pay;
 
             al_clear_to_color(bgColour);
             display_background(players ,font, label_font, player_name, pot_total, sb_pos, call_amount);
@@ -399,61 +416,28 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* d
     }
 }
 //taken from the eample given to us by you (Ms Cullum)
-bool play_music(){
-    // This is how to add music that loops WITH the display
+int play_music(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_DISPLAY* display, ALLEGRO_SAMPLE* sample){
 
-//declare & initialize display and audio sample
-ALLEGRO_DISPLAY *display = NULL;
-ALLEGRO_SAMPLE *sample=NULL;
+    // I found the music on this free website: https://5226399-ost-grand-theft-auto-v.mp3.pm/song/88717331-welcome-to-los-santos/
 
-//checking errors
-if(!al_init()){
-fprintf(stderr, "failed to initialize allegro!\n");
-return false;
-}
+    /* LOOPS THE SAMPLE UNTIL DISPLAY CLOSES */
+    
+    al_play_sample(sample, 1.0, 0.0,1.0,ALLEGRO_PLAYMODE_LOOP,NULL);
 
-if(!al_install_audio()){
-fprintf(stderr, "failed to initialize audio!\n");
-return false;
-}
+    al_rest(10.0);
 
-if(!al_init_acodec_addon()){
-fprintf(stderr, "failed to initialize audio codecs!\n");
-return false;
-}
+    al_destroy_display(display);
+    al_destroy_sample(sample);
+    al_stop_samples();
+    al_destroy_event_queue(event_queue);
+    /*
+    al_destroy_display(display);
+    al_destroy_sample(sample);
+    */
+        return 1;
+    }
 
-if (!al_reserve_samples(1)){
-fprintf(stderr, "failed to reserve samples!\n");
-return false;
-}
 
-// loading sample with an audio file that is in the same directory as the project
-sample = al_load_sample( "footstep.wav" );
-
-if (!sample){
-printf( "Audio clip sample not loaded!\n" );
-return false;
-}
-
-display = al_create_display(640, 480);
-
-if(!display){
-fprintf(stderr, "failed to create display!\n");
-return false;
-}
-
-/* LOOPS THE SAMPLE UNTIL DISPLAY CLOSES */
-al_play_sample(sample, 1.0, 0.0,1.0,ALLEGRO_PLAYMODE_LOOP,NULL);
-
-al_rest(10.0);
-
-// deleting the memory taken up by display and audio sample
-al_destroy_display(display);
-al_destroy_sample(sample);
-
-//You might in some cases want to PASS in the display into a separate music function
-return true;
-}
 
 void display_bot_hands(Players players[], ALLEGRO_BITMAP *main_card_array[]){
     
@@ -480,5 +464,21 @@ void display_bot_hands(Players players[], ALLEGRO_BITMAP *main_card_array[]){
     //bot 4
     al_draw_scaled_rotated_bitmap(main_card_array[players[4].card1_index], 163.0f, 243.0f, 2008.0+(163/3.0f), 1000.0f, 0.8f, 0.8f, -0.096f, 0);
     al_draw_scaled_rotated_bitmap(main_card_array[players[4].card2_index], 0.0f, 243.0f, 2008.0-(163/3.0f), 1000.0f, 0.8f, 0.8f, 0.096f, 0);
+    }
+}
+
+//show raise amount
+void display_action(Players player[], int player_index, ALLEGRO_FONT *Label_font){
+
+    //taken from chip position for each player and subtract 100 from y
+    const float chip_x[NUMBER_OF_PLAYERS] = {1032.5f, 202.0f, 362.0f, 2046.0f, 2206.0f};
+    const float chip_y[NUMBER_OF_PLAYERS] = {1325.0f, 1040.0f, 440.0f, 440.0f, 1040.0f};
+
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+        if (player[i].folded == false && player[i].out == false && player[i].called != 0){
+            char call_amount_str[10];
+            snprintf(call_amount_str, sizeof(call_amount_str), "%d$", player[i].called);
+            al_draw_text(Label_font, al_map_rgb(255, 255, 255), chip_x[i], chip_y[i], 0, call_amount_str);
+        }
     }
 }
