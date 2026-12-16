@@ -233,13 +233,19 @@ int check_hand_type(int int_card_array[52], Players player[], Community communit
 }
 
 //returns >0 if a is better, <0 if worse, 0 if tied
-static int compare_hands(const Players &a, const Players &b){
+int compare_hands(Players &a, Players &b){
+    
+    //compare hand types first
     if (a.hand_type != b.hand_type){
-        return a.hand_type > b.hand_type ? 1 : -1;
+        if (a.hand_type > b.hand_type) {return 1;}
+        else {return -1;}
     }
+
+    //then check individual card values from highest to lowest
     for (int j = 0; j < 5; j++){
         if (a.hand_values[j] != b.hand_values[j]){
-            return a.hand_values[j] > b.hand_values[j] ? 1 : -1;
+            if (a.hand_values[j] > b.hand_values[j]) {return 1;}
+            else {return -1;}
         }
     }
     return 0;
@@ -292,33 +298,356 @@ int get_winner(Players player[], int ties_array[NUMBER_OF_PLAYERS], int wins_arr
     return winner;
 }
 
-//reset needed values
-void next_hand(Players player[], Community &community, ALLEGRO_BITMAP *main_card_array[DECK_SIZE], int int_card_array[DECK_SIZE], int &card_pointer){
-    //set everything back to the default values
+//divvy the pot respectively
+void divvy_pot(Players player[], int wins_array[NUMBER_OF_PLAYERS], int ties_array[NUMBER_OF_PLAYERS], int &pot_total){
+    
+    //find amount of eligible players so that pot divvying works
+    int eligible = 0;
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-        for (int j = 0; j < 5; j++){
-            player[i].hand_values[j] = -1;
-            community.card_index[j] = -1;
+        if (player[i].folded == false && player[i].out == false){
+            eligible++;
         }
-        //reset all player.variables
-        player[i].hand_type = -1;
-        player[i].card1_index = -1;
-        player[i].card2_index = -1;
-        player[i].action_played = -1;
-        player[i].called = 0;
-        player[i].raise_amount = 0;
-        if (player[i].chips >= 0){
-            player[i].folded = false;
+    }
+    
+    //logic for if there were no ties
+    bool no_ties = true;
+    for (int i = 0; i < eligible; i++){
+        if (ties_array[wins_array[i]] == 1){
+            no_ties = false;
+            break;
         }
     }
 
-    //reset card_pointer, shuffle the deck, and deal cards once all players are reset
-    card_pointer = 0;
+    //if there are no ties, divvy the pot among the winners
+    if (no_ties){
+
+        //create max side pots
+        int pots_array[eligible];
+        for (int i = 0; i < eligible; i++){
+            if (player[wins_array[i]].folded == false && player[wins_array[i]].out == false){
+                pots_array[i] = player[wins_array[i]].total_bet;
+            }
+        }
+
+        //order pots_array by bet amounts (ascending)
+        for (int i = 0; i < eligible - 1; i++){
+            if (pots_array[i] > pots_array[i + 1]){
+                int temp = pots_array[i];
+                pots_array[i] = pots_array[i + 1];
+                pots_array[i + 1] = temp;
+                i = -1;
+            }
+        }
+
+        //create pots for each level
+        int prev = 0;
+        for (int i = 0; i < eligible; i++){
+            int count = pots_array[i] - prev;
+            if (count <= 0){
+                continue;
+            }
+            int winner = -1;
+
+            for (int j = 0; j < NUMBER_OF_PLAYERS; j++){
+                if (player[wins_array[j]].folded == false && player[wins_array[j]].out == false && player[wins_array[j]].total_bet >= count){
+                    winner = wins_array[j];
+                    break;
+                }
+            }
+
+            int pot = 0;
+
+            for (int j = 0; j < NUMBER_OF_PLAYERS; j++){
+                if (player[j].total_bet >= count){
+                    pot += count;
+                    player[j].total_bet -= count;
+                } 
+                else{
+                    pot += player[j].total_bet;
+                    player[j].total_bet = 0;
+                }
+            }
+
+            if (winner != -1){
+              player[winner].chips += pot;
+              pot_total -= pot;
+            }
+            prev = pots_array[i];
+        }
+    }
+
+    if (!no_ties){
+
+    }
+
+
+
+
+
+
+
+    //final bit of code to make sure any remaining pot is divvied among eligible players and that all chips are acounted for
+    if (pot_total > 0){
+        for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+            if (player[i].folded == false && player[i].out == false){
+                player[i].chips += pot_total / eligible;
+            }
+        }
+        pot_total = 0;
+    }
+    int total_chips = 0;
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+        total_chips += player[i].chips;
+    }
+    if (total_chips != 1000 * NUMBER_OF_PLAYERS){
+        player[wins_array[0]].chips += (1000 * NUMBER_OF_PLAYERS) - total_chips;
+    }
+}   
+
+//start of hand logic
+bool start_of_hand(Players players[], int &pot_total, int &call_amount, int &sb_pos, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], Community &community, int int_card_array[DECK_SIZE], int &card_pointer){
+
+    //shuffle and deal cards before each hand
     shuffle_cards(main_card_array, int_card_array);
-    deal_cards(player, community, int_card_array, card_pointer);
+    deal_cards(players, community, int_card_array, card_pointer);
+
+    //make sure sb and bb aren't out
+    if (players[sb_pos].out == true){
+        for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+            if (players[sb_pos].out == true){
+                sb_pos = (sb_pos + 1) % NUMBER_OF_PLAYERS;
+                i = 0;
+            }
+        }
+    }
+    if (players[(sb_pos + 1) % NUMBER_OF_PLAYERS].out == true){
+        for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+            if (players[(sb_pos + 1) % NUMBER_OF_PLAYERS].out == true){
+                sb_pos = (sb_pos + 1) % NUMBER_OF_PLAYERS;
+                i = 0;
+            }
+        }
+    }
+    
+    //sb and bb logic
+    players[sb_pos].chips -= 1;
+    players[sb_pos].called = 1;
+    players[sb_pos].raise_amount = 1;
+    players[sb_pos].action_played = 2;
+    players[sb_pos].raise_amount = 1;
+    players[(sb_pos + 1) % NUMBER_OF_PLAYERS].chips -= 2;
+    players[(sb_pos + 1) % NUMBER_OF_PLAYERS].called = 2;
+    players[(sb_pos + 1) % NUMBER_OF_PLAYERS].raise_amount = 2;
+    players[(sb_pos + 1) % NUMBER_OF_PLAYERS].action_played = 2;
+    players[(sb_pos + 1) % NUMBER_OF_PLAYERS].raise_amount = 2;
+
+    pot_total += 3;
+    call_amount = 2;
+
+    return true;
 }
 
-//divvy the pot respectively
-void divvy_pot(Players player[], int wins_array[NUMBER_OF_PLAYERS], int ties_array[NUMBER_OF_PLAYERS], int &pot_total){
+//end of hand logic
+bool end_of_hand(Players players[], Community &community, ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT &ev, ALLEGRO_FONT* font, int int_card_array[DECK_SIZE], int &pot_total, int &call_amount, int &sb_pos, int &play_pos, int &loses, bool &in_hand, int &round, int &card_pointer, int ties_array[NUMBER_OF_PLAYERS], int wins_array[NUMBER_OF_PLAYERS]){
+    
+    //check hand type and get winner
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+        players[i].hand_type = check_hand_type(int_card_array, players, community, i);
+    }
+    int winner = get_winner(players, ties_array, wins_array);
+    
+    //distribut pot to winners
+    divvy_pot(players, wins_array, ties_array, pot_total);
 
+    //small text to tell the player to press enter to start a new hand: set it to 90
+    al_draw_text(font, al_map_rgba_f(1.0f, 1.0f, 1.0f, 0.9f), 1280, 200, ALLEGRO_ALIGN_CENTRE, "Press Enter to start a new hand");
+
+    float end_time = al_get_time() + 20.0;
+    while (true){
+        float remaining = end_time - al_get_time();
+        if (remaining <= 0){
+            break;
+        }
+        if (al_wait_for_event_timed(event_queue, &ev, remaining)){
+            if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+                return false;
+            }
+            if (ev.type == ALLEGRO_EVENT_KEY_DOWN){
+                if (ev.keyboard.keycode == ALLEGRO_KEY_ENTER){
+                    break;
+                }
+            }
+        }
+    }
+
+    //reset values and start the hand
+    //set everything back to the default values
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+        for (int j = 0; j < 5; j++){
+            players[i].hand_values[j] = -1;
+            community.card_index[j] = -1;
+        }
+        //reset all player.variables
+        players[i].hand_type = -1;
+        players[i].card1_index = -1;
+        players[i].card2_index = -1;
+        players[i].action_played = -1;
+        players[i].called = 0;
+        players[i].raise_amount = 0;
+        players[i].total_bet = 0;
+        if (players[i].chips >= 0){
+            players[i].folded = false;
+        }
+    }
+
+    card_pointer = 0;
+    in_hand = true;
+    round = 0;
+    sb_pos = (sb_pos + 1) % NUMBER_OF_PLAYERS;
+    play_pos = (sb_pos + 2) % NUMBER_OF_PLAYERS;
+    pot_total = 0;
+    call_amount = 0;
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+            if (players[i].chips <= 0){
+                players[i].out = true;
+            }
+            players[i].raise_amount = 0;
+        }
+
+    //Check if the player has lost or won the game
+    if (players[0].chips <= 0){
+        printf("You Lost.");
+        return false;
+    }
+    else {
+        for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+            if (players[i].out == true){
+                loses++;
+            }
+        }
+        if (loses == NUMBER_OF_PLAYERS - 1){
+            printf("You Won!");
+            return false;
+        }
+        loses = 0;
+    }
+
+    //return true to continue the game
+    return true;
+}
+
+//do the player's turn
+bool player_turn(Players players[], Community community, ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], char* player_name, ALLEGRO_BITMAP* card_back, ALLEGRO_FONT* player_font, int round, ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* label_font, ALLEGRO_FONT* font, int &call_amount, int &pot_total, int sb_pos, int &play_pos, int &prev_action, ALLEGRO_SAMPLE* sample){
+    
+    //make sure player isn't all in
+    if (players[play_pos].chips <= 0){
+        players[play_pos].action_played = 1;
+        return true;
+    }
+
+    while (true){
+        al_wait_for_event(event_queue, &ev);
+
+        //Call/Check Button
+        if (button_pressed(ev, 2120, 1310, 2320, 1420)){
+            printf("Call / Check button pressed\n");
+            if (call_amount - players[play_pos].raise_amount <= 0){
+                players[play_pos].action_played = 1;
+                prev_action = players[play_pos].action_played;
+            }
+            else{
+                players[play_pos].action_played = 2;
+                prev_action = players[play_pos].action_played;
+            }
+
+            //move chips to the pot, only paying what hasn't already been put in this round
+            int to_call = call_amount - players[play_pos].raise_amount;
+            if (to_call > players[play_pos].chips){
+                to_call = players[play_pos].chips;
+            }
+            players[play_pos].chips -= to_call;
+            pot_total += to_call;
+            players[play_pos].raise_amount += to_call;
+            players[play_pos].called += to_call;
+            return true;
+        }
+
+        //Fold Button
+        if (button_pressed(ev, 2340, 1310, 2540, 1420)){
+            printf("Fold button pressed\n");
+            players[play_pos].action_played = 0;
+            players[play_pos].folded = true;
+            return true;
+        }
+
+        //Raise Button
+        if (button_pressed(ev, 1900, 1310, 2100, 1420)){
+            bool raise_check = get_raise_amount(players, community, display, main_card_array, player_name, card_back, player_font, round, event_queue, ev, label_font, font, (players[play_pos].chips - (call_amount - players[play_pos].raise_amount)), call_amount, pot_total, sb_pos, sample);
+            if (!raise_check){
+                printf("Raise cancelled; calling\n");
+                if (call_amount - players[play_pos].raise_amount <= 0){
+                    players[play_pos].action_played = 1;
+                    prev_action = players[play_pos].action_played;
+                }
+                else{
+                    players[play_pos].action_played = 2;
+                    int amount_to_call = call_amount - players[play_pos].raise_amount;
+                    if (amount_to_call > players[play_pos].chips){
+                        amount_to_call = players[play_pos].chips;
+                    }
+                    players[play_pos].chips -= amount_to_call;
+                    pot_total += amount_to_call;
+                    players[play_pos].called += amount_to_call;
+                    players[play_pos].raise_amount += amount_to_call;
+                    prev_action = players[play_pos].action_played;
+                }
+                return true;
+            }
+            else{
+                printf("Raise button pressed\n");
+                players[play_pos].action_played = 3;
+                prev_action = players[play_pos].action_played;
+                return true;
+            }
+        }
+
+        //Display Close
+        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+            return false;
+        }
+
+        //Option Button
+        if (button_pressed(ev, 2305, 50, 2535, 150)){
+            int menu_selection = option_screen(event_queue, ev, font);
+            if (menu_selection == 0){
+                return false;
+            }
+            if (menu_selection == 1){
+                if (!name_change(event_queue, ev, font, player_name)){
+                    return false;
+                }
+            }
+
+            //return to the table after any menu choice
+            al_clear_to_color(bgColour);
+            display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
+            display_hands(players, community, main_card_array, card_back, round);
+            display_chips(players, font, player_font);
+            display_action(players, label_font);
+            al_flip_display();
+        }
+    }
+}
+
+//do the bot's turn
+void bot_turn(Players players[], Community community, int int_card_array[DECK_SIZE], int play_pos, int sb_pos, int &prev_action, int &pot_total, int &call_amount, int round){
+    //make sure the bot hasn't folded
+    if (players[play_pos].folded == false && players[play_pos].out == false){
+        int bot_equity = calculate_equity(players, community, int_card_array, play_pos, round);
+        players[play_pos].action_played = do_bot_action(players, play_pos, bot_equity, sb_pos, prev_action, pot_total, call_amount, round);
+        if (prev_action < players[play_pos].action_played){
+            prev_action = players[play_pos].action_played;
+        }
+        printf("Bot %d action: %d\n", play_pos, players[play_pos].action_played);
+    }
 }

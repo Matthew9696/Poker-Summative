@@ -11,11 +11,18 @@
 #include "setup.hpp"
 
 //function to initialize allegro and create a display
-bool initialize_allegro(ALLEGRO_DISPLAY*& display){
+bool initialize(ALLEGRO_DISPLAY*& display, ALLEGRO_EVENT_QUEUE*& event_queue, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_BITMAP*& card_back, ALLEGRO_FONT*& font, ALLEGRO_FONT *&label_font, ALLEGRO_FONT *&player_font, ALLEGRO_SAMPLE *&sample, Players players[], int int_card_array[DECK_SIZE]){
 
 	// Initialize Allegro and check everything
     if (!al_init()) {
         printf("Failed to initialize Allegro.\n");
+        return false;
+    }
+
+    //create display window
+    display = al_create_display(SCREEN_W, SCREEN_H);
+    if (!display) {
+        printf("Failed to create display.\n");
         return false;
     }
 
@@ -24,18 +31,28 @@ bool initialize_allegro(ALLEGRO_DISPLAY*& display){
         return false;
     }
 
-    display = al_create_display(SCREEN_W, SCREEN_H);
-    if (!display) {
-        printf("Failed to create display.\n");
+    //initialize the font addonst
+    al_init_font_addon();
+    if (!al_init_ttf_addon()) {
+        printf("Failed to initialize Allegro TTF addon.\n");
+        return false;
+    }
+    if (!al_init_primitives_addon()) {
+        printf("Failed to initialize Allegro primitives addon.\n");
         return false;
     }
 
-    //set window title
-    al_set_window_title(display, "Summative Project: Poker");
+    //install allegro addons for mouse input
+    if (!al_install_mouse()) {
+        printf("Failed to install mouse.\n");
+        return false;
+    }
 
-    //install allegro addons for mouse and keyboard input
-    al_install_mouse();
-    al_install_keyboard();
+    //install allegro addons for keyboard input
+    if (!al_install_keyboard()) {
+        printf("Failed to install keyboard.\n");
+        return false;
+    }
 
     //audio must be installed, codecs initialized, and a sample slot reserved before loading/playing
     if (!al_install_audio()) {
@@ -50,6 +67,95 @@ bool initialize_allegro(ALLEGRO_DISPLAY*& display){
         printf("Failed to reserve audio samples.\n");
         return false;
     }
+
+    if (!initialize_equity_calc()){
+        printf("Failed to initialize equity calculator.\n");
+        return false;
+    }
+
+    //load font
+    font = al_load_ttf_font("assets/jersey 93.ttf", 50, 0);
+    if (!font){
+        printf("Failed to load font: assets/jersey 93.ttf\n");
+        return false;
+    }
+
+    //load label_font
+    label_font = al_load_ttf_font("assets/jersey 93.ttf", 40, 0);
+    if (!label_font) {
+        printf("Failed to load label font: assets/jersey 93.ttf\n");
+        return false;
+    }
+
+    //load player_font
+    player_font = al_load_ttf_font("assets/jersey 93.ttf", 75, 0);
+    if (!player_font) {
+        printf("Failed to load player chip font: assets/jersey 93.ttf\n");
+        return false;
+    }
+
+    //load music
+    sample= al_load_sample("assets/main_theme.wav");
+    if (!sample){
+        printf( "Audio clip sample not loaded!\nX" );
+        return false;
+    }
+
+    card_back = al_load_bitmap("cards/card_back.png");
+    if (!card_back) {
+        printf("Failed to load card back image: cards/card_back.png\n");
+        return false;
+    }
+
+    //set bitmap flags
+    al_set_new_bitmap_flags(ALLEGRO_MIN_LINEAR | ALLEGRO_MAG_LINEAR);
+
+    //set window title
+    al_set_window_title(display, "Summative Project: Poker");
+
+    event_queue = al_create_event_queue();
+    if (!event_queue) {
+        printf("Failed to create event queue.\n");
+        return false;
+    }
+
+    //Reads in the chip count values from chip_counts.txt
+    FILE* file = fopen("assets/chip_counts.txt", "r");
+    if (file) {
+        for (int i = 0; i < NUMBER_OF_PLAYERS; i++) {
+            int player_id;
+            int chip_count;
+
+            if (fscanf(file, "%d %d", &player_id, &chip_count) == 2) {
+                if (player_id == i) {
+                    players[i].chips = chip_count;
+                } else {
+                    printf("Unexpected player ID %d at player %d\n", player_id, i);
+                    players[i].chips = 1000;
+                }
+            } else {
+                printf("Error reading chip count for player %d\n", i);
+                players[i].chips = 1000;
+            }
+        }
+        fclose(file);
+    } else {
+        printf("Could not open assets/chip_counts.txt. Using default chip counts.\n");
+        for (int i = 0; i < NUMBER_OF_PLAYERS; i++) {
+            players[i].chips = 1000;
+        }
+    }
+
+    //event sources for the display, mouse, and keyboard
+    al_register_event_source(event_queue, al_get_display_event_source(display));
+    al_register_event_source(event_queue, al_get_mouse_event_source());
+    al_register_event_source(event_queue, al_get_keyboard_event_source());
+
+    //play sample
+    al_play_sample(sample, 1.0, 0.0, 1.0, ALLEGRO_PLAYMODE_LOOP, NULL);
+
+    //importing the card bitmaps into the matrix
+    import_cards(main_card_array, int_card_array);
 
     //successfull initialization
     return true;
@@ -109,18 +215,42 @@ int option_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FO
 
     al_draw_filled_rounded_rectangle(1080, 400, 1480, 580, 30, 30, al_map_rgb(0,0,128));
     al_draw_text(font, al_map_rgb(255, 255, 255), 1280, 450, ALLEGRO_ALIGN_CENTRE, "Change Name");
+
     al_draw_filled_rounded_rectangle(1080, 640, 1480, 820, 30, 30, al_map_rgb(0,0,128));
-    al_draw_text(font, al_map_rgb(255, 255, 255), 1280, 690, ALLEGRO_ALIGN_CENTRE, "Option 2");
+    al_draw_text(font, al_map_rgb(255, 255, 255), 1280, 690, ALLEGRO_ALIGN_CENTRE, "Reset Game");
+
+    al_draw_filled_rounded_rectangle(1080, 840, 1480, 1060, 30, 30, al_map_rgb(0,0,128));
+    al_draw_text(font, al_map_rgb(255, 255, 255), 1280, 930, ALLEGRO_ALIGN_CENTRE, " Back");
+    
     al_flip_display();
 
     //check to see if the button is pressed or if the display is closed
     while (true){
         al_wait_for_event(event_queue, &ev);
+
+        //Change name
         if (button_pressed(ev, 1080, 400, 1480, 580)){
             return 1;
         }
+
+        //reset game button
         else if(button_pressed(ev, 1080, 640, 1480, 820)){
+
+                FILE* file = fopen("assets/chip_counts.txt", "w");
+                if (file) {
+                    for (int i = 0; i < NUMBER_OF_PLAYERS; i++) {
+                        fprintf(file, "%d %d\n", i, 1000);
+                    }
+                    fclose(file);
+                } else {
+                    printf("Could not open chip_counts.txt\n"); 
+                }
             return 2;
+        }
+        
+        // back button
+        else if (button_pressed(ev,1080, 840, 1480, 1060)){
+            return 3;
         }
         else if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
             return 0;
@@ -129,14 +259,28 @@ int option_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FO
 }
 
 //function that ends the code
-void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_FONT* player_font, ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, ALLEGRO_SAMPLE* sample, bool error){
+void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_FONT* player_font, ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, ALLEGRO_SAMPLE* sample, bool error, Players players[]){
     
-    //destroy all bitmaps, display, and event queue
+    //destroy all bitmaps, 
     for(int i = 0; i < DECK_SIZE; i++){
         if (main_card_array[i]){
             al_destroy_bitmap(main_card_array[i]);
         }
     }
+
+    //writes the end chip counts to chip_counts.txt
+    FILE* file = fopen("assets/chip_counts.txt", "w");
+    if (file) {
+        for (int i = 0; i < NUMBER_OF_PLAYERS; i++) {
+            fprintf(file, "%d %d\n", i, players[i].chips);
+        }
+        fclose(file);
+    } else {
+        printf("Could not open chip_counts.txt\n"); 
+    }
+
+
+    //detroyes bitmaps, event queue, fonts and samples (for the music)
     al_destroy_bitmap(card_back);
     al_destroy_display(display);
     al_destroy_event_queue(event_queue);
@@ -285,8 +429,13 @@ void display_chips(Players players[], ALLEGRO_FONT* font, ALLEGRO_FONT* player_f
     const float chip_y[NUMBER_OF_PLAYERS] = {1225.0f, 940.0f, 340.0f, 340.0f, 940.0f};
 
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-        ALLEGRO_FONT* chip_font = i == 0 ? player_font : font;
-        const int text_height = al_get_font_line_height(chip_font);
+        ALLEGRO_FONT* chip_font;
+        if (i == 0){
+            chip_font = player_font;
+        } else {
+            chip_font = font;
+        }
+        int text_height = al_get_font_line_height(chip_font);
         al_draw_textf(chip_font, al_map_rgb(255, 255, 255), chip_x[i], chip_y[i] - text_height / 2.0f, ALLEGRO_ALIGN_CENTRE, "$%d", players[i].chips);
     }
 }
@@ -351,6 +500,7 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* d
         display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
         display_hands(players, community, main_card_array, card_back, round);
         display_chips(players, font, player_font);
+        display_action(players, label_font);
 
         al_draw_filled_rounded_rectangle(1850, 1130, 2150, 1300, 15, 15, al_map_rgb(23,55,23));
         al_draw_text(label_font, al_map_rgb(255, 255, 255), 2000, 1130, ALLEGRO_ALIGN_CENTRE,message);
@@ -362,7 +512,7 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* d
         al_flip_display();
         
         if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
-            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false);
+            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false, players);
 
         }
         //check for aleggro display close or escape key press to exit the function
@@ -462,4 +612,30 @@ void display_action(Players player[], ALLEGRO_FONT *Label_font){
             al_draw_text(Label_font, al_map_rgb(255, 255, 255), chip_x[i], chip_y[i], 0, call_amount_str);
         }
     }
+}
+
+void display_all(Players players[], Community community, ALLEGRO_BITMAP *main_card_array[], ALLEGRO_BITMAP *card_back, ALLEGRO_FONT *font, ALLEGRO_FONT *label_font, ALLEGRO_FONT *player_font, const char *player_name, int pot_total, int sb_pos, int call_amount, int round){
+    al_clear_to_color(bgColour);
+    display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
+    display_hands(players, community, main_card_array, card_back, round);
+    display_chips(players, font, player_font);
+    display_action(players, label_font);
+    al_flip_display();
+}
+
+bool custom_wait(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT &ev, float wait_time){
+    //wait one second between player turns, but let the player close the display
+    float end_time = al_get_time() + wait_time;
+    while (true){
+        float remaining = end_time - al_get_time();
+        if (remaining <= 0){
+            break;
+        }
+        if (al_wait_for_event_timed(event_queue, &ev, remaining)){
+            if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+                return false;
+            }
+        }
+    }
+    return true;
 }
