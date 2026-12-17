@@ -1,4 +1,10 @@
-//Music from https://5226399-ost-grand-theft-auto-v.mp3.pm/song/88717331-welcome-to-los-santos/
+/*
+Matthew Goddard and Adam Eldery - Ontario Hold'em
+
+Music from https://5226399-ost-grand-theft-auto-v.mp3.pm/song/88717331-welcome-to-los-santos/
+Equity bot folder from: https://github.com/zekyll/OMPEval
+Card images from: https://code.google.com/archive/p/vector-playing-cards/downloads
+*/
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,18 +36,19 @@ int main(int argc, char **argv){
     Community community;
     int card_pointer = 0;
     int round = 0;
-    char player_name[256] = "Player";
     int int_card_array[DECK_SIZE] = {};
     int sb_pos = rand() % NUMBER_OF_PLAYERS;
     int play_pos = (sb_pos + 2) % NUMBER_OF_PLAYERS;
-    int pot_total = 0;
     int prev_action = 0;
     int loses = 0;
     int folds = 0;
     int call_amount = 0;
     int ties_array[NUMBER_OF_PLAYERS] = {};
     int wins_array[NUMBER_OF_PLAYERS] = {};
-
+    char player_name[256] = "Player";
+    bool running = true;
+    bool in_hand = true;
+    //setup function to import everything and get ready for play
     if (!initialize(display, event_queue, main_card_array, card_back, font, label_font, player_font, sample, players, int_card_array)){
         return -1;
     }
@@ -49,30 +56,16 @@ int main(int argc, char **argv){
     //title screen while loop
     int option_selected = -1;
     while (option_selected != 1){
-
-        option_selected = title_screen(event_queue, ev, font);
+        option_selected = title_screen(players, event_queue, ev, font, player_name);
         //if they exit the game
         if (option_selected == 0){
-            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false, players);
+            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false, players, int_card_array, community, ties_array, wins_array);
         }
-        //if they select the options menu
         if (option_selected == 2){
-            int menu_selection = option_screen(event_queue, ev, font);
-            //if they select to exit game
-            if (menu_selection == 0){
-                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false, players);
-            }
-            //if they select to change their name
-            if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
-                end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false, players);
-            }
-            //if they select to reset chip count
-            if (menu_selection == 2){
-                
-
-            }
-            if (menu_selection == 3){
-                option_selected = 1;
+            start_of_hand(players, call_amount, sb_pos, main_card_array, community, int_card_array, card_pointer, loses);
+            end_of_hand(players, community, event_queue, ev, int_card_array, call_amount, sb_pos, play_pos, in_hand, round, card_pointer, ties_array, wins_array);
+            for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+                players[i].chips = 1000;
             }
         }
     }
@@ -80,13 +73,11 @@ int main(int argc, char **argv){
     /*****************************END OF SETUP******************************/
 
     /*****************************START OF RUNNING LOOP*******************************/
-    bool running = true;
-    bool in_hand = true;
 
     while (running){
 
         //per hand setup
-        if (!start_of_hand(players, pot_total, call_amount, sb_pos, main_card_array, community, int_card_array, card_pointer)){
+        if (!start_of_hand(players, call_amount, sb_pos, main_card_array, community, int_card_array, card_pointer, loses)){
             running = false;
             break;
         }
@@ -98,11 +89,12 @@ int main(int argc, char **argv){
             while (turn < NUMBER_OF_PLAYERS){
 
                 //first frame of round
-                display_all(players, community, main_card_array, card_back, font, label_font, player_font, player_name, pot_total, sb_pos, call_amount, round);
-                
+                display_all(players, community, main_card_array, card_back, font, label_font, player_font, player_name, sb_pos, call_amount, round);
+                al_flip_display();
+
                 //if it's the player's turn, let him play his action
                 if (play_pos == 0 && players[play_pos].folded == false){
-                    if (!player_turn(players, community, display, main_card_array, player_name, card_back, player_font, round, event_queue, ev, label_font, font, call_amount, pot_total, sb_pos, play_pos, prev_action, sample)){
+                    if (!player_turn(players, community, display, main_card_array, player_name, card_back, player_font, round, event_queue, ev, label_font, font, call_amount, sb_pos, play_pos, prev_action, sample, int_card_array, ties_array, wins_array, card_pointer, in_hand, loses)){
                         running = false;
                         break;
                     }
@@ -110,12 +102,12 @@ int main(int argc, char **argv){
 
                 //play bot action if it's not the player's turn
                 else if (play_pos != 0){
-                    bot_turn(players, community, int_card_array, play_pos, sb_pos, prev_action, pot_total, call_amount, round);
+                    bot_turn(players, community, int_card_array, play_pos, sb_pos, prev_action, call_amount, round);
                 }
 
                 //only wait if the player hasn't folded
                 if (players[(play_pos + 1) % NUMBER_OF_PLAYERS].folded == false && players[(play_pos + 1) % NUMBER_OF_PLAYERS].out == false){
-                    if (!custom_wait(event_queue, ev, 1.0)){
+                    if (!custom_wait(event_queue, ev, 1.0, false)){
                         in_hand = false;
                         running = false;
                         break;
@@ -137,7 +129,8 @@ int main(int argc, char **argv){
                     turn = 0;
                 }
 
-                display_all(players, community, main_card_array, card_back, font, label_font, player_font, player_name, pot_total, sb_pos, call_amount, round);
+                display_all(players, community, main_card_array, card_back, font, label_font, player_font, player_name, sb_pos, call_amount, round);
+                al_flip_display();
 
                 //make sure there are still at least 2 players in the hand
                 folds = 0;
@@ -168,7 +161,6 @@ int main(int argc, char **argv){
             for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
                 players[i].total_bet += players[i].raise_amount;
                 players[i].raise_amount = 0;
-                players[i].called = 0;
             }
 
             if (round >= 4){
@@ -183,21 +175,21 @@ int main(int argc, char **argv){
         }
 
         //manually display everything so that you can see bot hands
-        al_clear_to_color(bgColour);
-        display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
+        display_all(players, community, main_card_array, card_back, font, label_font, player_font, player_name, sb_pos, call_amount, round);
         display_bot_hands(players, main_card_array);
-        display_hands(players, community, main_card_array, card_back, round);
-        display_chips(players, font, player_font);
-        display_action(players, label_font);
+
+        //small text to tell the player to press enter to start a new hand: set it to 90
+        al_draw_text(font, al_map_rgba_f(1.0f, 1.0f, 1.0f, 0.9f), 1280, 100, ALLEGRO_ALIGN_CENTRE, "Press Enter to start a new hand");
+
         al_flip_display();
 
         //handle end of hand logic
-        if (!end_of_hand(players, community, event_queue, ev, font, int_card_array, pot_total, call_amount, sb_pos, play_pos, loses, in_hand, round, card_pointer, ties_array, wins_array)){
+        if (!end_of_hand(players, community, event_queue, ev, int_card_array, call_amount, sb_pos, play_pos, in_hand, round, card_pointer, ties_array, wins_array)){
             running = false;
             break;
         }
     }
 
-    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false, players);
+    end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false, players, int_card_array, community, ties_array, wins_array);
     return 0;
 }

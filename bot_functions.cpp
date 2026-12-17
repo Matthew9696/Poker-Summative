@@ -90,7 +90,7 @@ int calculate_equity(Players player[], Community community, int int_card_array[D
 //decision tree for bot actions based on position and equity
 //prev_action values: 0 == check, 1 == call, 2 == bet, 3 == all-in
 //return values: 0 == fold, 1 == check, 2 == call, 3 == raise / all-in, -1 == error
-int do_bot_action(Players player[], int player_index, int equity, int sb_pos, int prev_action, int &pot_total, int &call_amount, int round){
+int do_bot_action(Players player[], int player_index, int equity, int sb_pos, int prev_action, Community &community, int &call_amount, int round){
     //define position variabels
     bool early_pos = false;
     bool mid_pos = false;
@@ -103,14 +103,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
 
     //don't let the bot continuously raise
     if (player[player_index].action_played > 2){
-        int to_call = call_amount - player[player_index].raise_amount;
-        if (to_call > player[player_index].chips){
-            to_call = player[player_index].chips;
-        }
-        player[player_index].chips -= to_call;
-        pot_total += to_call;
-        player[player_index].raise_amount += to_call;
-        player[player_index].called += to_call;
+        add_to_pot(player, community, player_index, call_amount);
         return 2;
     }
 
@@ -133,8 +126,13 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
     }
     int call_threshold = 0;
     if (amount_to_call > 0){
-        call_threshold = (amount_to_call * 100) / (pot_total + amount_to_call);
-        call_threshold = round == 0 ? call_threshold / 2 : (call_threshold * 4) / 5;
+        call_threshold = (amount_to_call * 100) / (community.total_pot + amount_to_call);
+        if (round == 0){
+            call_threshold = call_threshold / 2;
+        }
+        else{
+            call_threshold = (call_threshold * 4) / 5;
+        }
     }
 
     //calculate bot position
@@ -156,39 +154,28 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
                 call_amount = player[player_index].chips + player[player_index].raise_amount;
                 result = 3;
             }
-            pot_total += player[player_index].chips;
-            player[player_index].raise_amount += player[player_index].chips;
-            player[player_index].called += player[player_index].chips;
-            player[player_index].chips = 0;
+            add_to_pot(player, community, player_index, call_amount);
             return result;
         }
         else if(equity > 60){
-            int raise_size = get_bot_raise(player, player_index, sb_pos, prev_action, equity, pot_total);
+            int raise_size = get_bot_raise(player, player_index, sb_pos, prev_action, equity);
             int result = 2;
             if (raise_size > call_amount){
-                call_amount += raise_size;
-                result = 3;
+                int raise_to = call_amount + raise_size;
+                if (raise_to > player[player_index].chips + player[player_index].raise_amount){
+                    raise_to = player[player_index].chips + player[player_index].raise_amount;
+                }
+                if (raise_to > call_amount){
+                    call_amount = raise_to;
+                    result = 3;
+                }
             }
-            int to_call = call_amount - player[player_index].raise_amount;
-            if (to_call > player[player_index].chips){
-                to_call = player[player_index].chips;
-            }
-            player[player_index].chips -= to_call;
-            pot_total += to_call;
-            player[player_index].raise_amount += to_call;
-            player[player_index].called += to_call;
+            add_to_pot(player, community, player_index, call_amount);
             return result;
         }
 
         if (equity > call_threshold + 5 && call_amount > 0){
-            int to_call = call_amount - player[player_index].raise_amount;
-            if (to_call > player[player_index].chips){
-                to_call = player[player_index].chips;
-            }
-            player[player_index].chips -= to_call;
-            pot_total += to_call;
-            player[player_index].raise_amount += to_call;
-            player[player_index].called += to_call;
+            add_to_pot(player, community, player_index, call_amount);
             return 2;
         }
         else if (call_amount == 0){
@@ -197,7 +184,8 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
         else{
 
             if (sb_pos == player_index && call_amount == 2){
-                return 1;
+                add_to_pot(player, community, player_index, call_amount);
+                return 2;
             }
 
             player[player_index].folded = true;
@@ -212,39 +200,28 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
                 call_amount = player[player_index].chips + player[player_index].raise_amount;
                 result = 3;
             }
-            pot_total += player[player_index].chips;
-            player[player_index].called += player[player_index].chips;
-            player[player_index].raise_amount += player[player_index].chips;
-            player[player_index].chips = 0;
+            add_to_pot(player, community, player_index, call_amount);
             return result;
         }
         else if(equity > 55){
-            int raise_size = get_bot_raise(player, player_index, sb_pos, prev_action, equity, pot_total);
+            int raise_size = get_bot_raise(player, player_index, sb_pos, prev_action, equity);
             int result = 2;
             if (raise_size > call_amount){
-                call_amount += raise_size;
-                result = 3;
+                int raise_to = call_amount + raise_size;
+                if (raise_to > player[player_index].chips + player[player_index].raise_amount){
+                    raise_to = player[player_index].chips + player[player_index].raise_amount;
+                }
+                if (raise_to > call_amount){
+                    call_amount = raise_to;
+                    result = 3;
+                }
             }
-            int to_call = call_amount - player[player_index].raise_amount;
-            if (to_call > player[player_index].chips){
-                to_call = player[player_index].chips;
-            }
-            player[player_index].chips -= to_call;
-            pot_total += to_call;
-            player[player_index].raise_amount += to_call;
-            player[player_index].called += to_call;
+            add_to_pot(player, community, player_index, call_amount);
             return result;
         }
 
         if (equity > call_threshold && call_amount > 0){
-            int to_call = call_amount - player[player_index].raise_amount;
-            if (to_call > player[player_index].chips){
-                to_call = player[player_index].chips;
-            }
-            player[player_index].chips -= to_call;
-            pot_total += to_call;
-            player[player_index].called += to_call;
-            player[player_index].raise_amount += to_call;
+            add_to_pot(player, community, player_index, call_amount);
             return 2;
         }
         else if (call_amount == 0){
@@ -253,7 +230,8 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
         else{
 
             if (sb_pos == player_index && call_amount == 2){
-                return 1;
+                add_to_pot(player, community, player_index, call_amount);
+                return 2;
             }
 
             player[player_index].folded = true;
@@ -270,39 +248,28 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
                 call_amount = player[player_index].chips + player[player_index].raise_amount;
                 result = 3;
             }
-            pot_total += player[player_index].chips;
-            player[player_index].raise_amount += player[player_index].chips;
-            player[player_index].called += player[player_index].chips;
-            player[player_index].chips = 0;
+            add_to_pot(player, community, player_index, call_amount);
             return result;
         }
         else if(equity > 50){
-            int raise_size = get_bot_raise(player, player_index, sb_pos, prev_action, equity, pot_total);
+            int raise_size = get_bot_raise(player, player_index, sb_pos, prev_action, equity);
             int result = 2;
             if (raise_size > call_amount){
-                call_amount += raise_size;
-                result = 3;
+                int raise_to = call_amount + raise_size;
+                if (raise_to > player[player_index].chips + player[player_index].raise_amount){
+                    raise_to = player[player_index].chips + player[player_index].raise_amount;
+                }
+                if (raise_to > call_amount){
+                    call_amount = raise_to;
+                    result = 3;
+                }
             }
-            int to_call = call_amount - player[player_index].raise_amount;
-            if (to_call > player[player_index].chips){
-                to_call = player[player_index].chips;
-            }
-            player[player_index].chips -= to_call;
-            pot_total += to_call;
-            player[player_index].called += to_call;
-            player[player_index].raise_amount += to_call;
+            add_to_pot(player, community, player_index, call_amount);
             return result;
         }
 
         if (equity > call_threshold - 5 && call_amount > 0){
-            int to_call = call_amount - player[player_index].raise_amount;
-            if (to_call > player[player_index].chips){
-                to_call = player[player_index].chips;
-            }
-            player[player_index].chips -= to_call;
-            pot_total += to_call;
-            player[player_index].raise_amount += to_call;
-            player[player_index].called += to_call;
+            add_to_pot(player, community, player_index, call_amount);
             return 2;
         }
         else if (call_amount == 0){
@@ -310,7 +277,8 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
         }
         else{
             if (sb_pos == player_index && call_amount == 2){
-                return 1;
+                add_to_pot(player, community, player_index, call_amount);
+                return 2;
             }
             
             player[player_index].folded = true;
@@ -323,7 +291,7 @@ int do_bot_action(Players player[], int player_index, int equity, int sb_pos, in
 }
 
 //calculate the bot's raise amount
-int get_bot_raise(Players player[], int player_index, int sb_pos, int prev_action, int equity, int &pot_total){
+int get_bot_raise(Players player[], int player_index, int sb_pos, int prev_action, int equity){
     int raise_size = 0;
     if (prev_action <= 2){
         //add some more randomness so the bots aren't too predictable

@@ -111,7 +111,7 @@ bool initialize(ALLEGRO_DISPLAY*& display, ALLEGRO_EVENT_QUEUE*& event_queue, AL
     al_set_new_bitmap_flags(ALLEGRO_MIN_LINEAR | ALLEGRO_MAG_LINEAR);
 
     //set window title
-    al_set_window_title(display, "Summative Project: Poker");
+    al_set_window_title(display, "Matthew Goddard and Adam Eldery - Ontario Hold'em");
 
     event_queue = al_create_event_queue();
     if (!event_queue) {
@@ -177,7 +177,7 @@ bool button_pressed(ALLEGRO_EVENT event, int button_x, int button_y, int button_
 }
 
 //start the game on the main screen
-int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font){
+int title_screen(Players players[], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font, char *player_name){
     
     //set screen and create the start buttons
     al_clear_to_color(bgColour);
@@ -200,7 +200,22 @@ int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
         }
         //Options button pressed
         else if(button_pressed(ev, 1080, 640, 1480, 820)){
-            return 2;
+            int menu_selection = option_screen(players, event_queue, ev, font);
+            //if they select to exit game
+            if (menu_selection == 0){
+                return 0;
+            }
+            //if they select to change their name
+            if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
+                return 0;
+            }
+            //if they select to reset chip count
+            if (menu_selection == 2){
+                return 2;
+            }
+            if (menu_selection == 3){
+                return 1;
+            }
         }
         else if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
             return 0;
@@ -208,7 +223,7 @@ int title_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
     }
 }
 
-int option_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font){
+int option_screen(Players players[], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font){
     
     //set screen and create the start buttons
     al_clear_to_color(bgColour);
@@ -235,11 +250,11 @@ int option_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FO
 
         //reset game button
         else if(button_pressed(ev, 1080, 640, 1480, 820)){
-
                 FILE* file = fopen("assets/chip_counts.txt", "w");
                 if (file) {
                     for (int i = 0; i < NUMBER_OF_PLAYERS; i++) {
                         fprintf(file, "%d %d\n", i, 1000);
+                        players[i].chips = 1000;
                     }
                     fclose(file);
                 } else {
@@ -259,8 +274,14 @@ int option_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FO
 }
 
 //function that ends the code
-void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_FONT* player_font, ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, ALLEGRO_SAMPLE* sample, bool error, Players players[]){
+void end_game(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* card_back, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_FONT* player_font, ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, ALLEGRO_SAMPLE* sample, bool error, Players players[], int int_card_array[DECK_SIZE], Community community, int ties_array[NUMBER_OF_PLAYERS], int wins_array[NUMBER_OF_PLAYERS]){
     
+    for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+        players[i].total_bet += players[i].raise_amount;
+        players[i].chips += players[i].total_bet;
+        players[i].total_bet = 0;
+    }
+
     //destroy all bitmaps, 
     for(int i = 0; i < DECK_SIZE; i++){
         if (main_card_array[i]){
@@ -351,7 +372,7 @@ void display_hands(Players players[], Community community, ALLEGRO_BITMAP* main_
 }
 
 //show background elements of the game
-void display_background(Players player[], ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, const char* player_name, int pot_total, int sb_pos, int call_amount){
+void display_background(Players player[], ALLEGRO_FONT* font, ALLEGRO_FONT* label_font, const char* player_name, const Community &community, int sb_pos, int call_amount){
 
     //call/check message for button
     char message[7];
@@ -393,7 +414,7 @@ void display_background(Players player[], ALLEGRO_FONT* font, ALLEGRO_FONT* labe
     al_draw_text(font, al_map_rgb(255, 255, 255), 2420, 50 + (100 - al_get_font_line_height(font)) / 2.0f, ALLEGRO_ALIGN_CENTRE, "Options");
 
     //display the pot total on the screen 
-    al_draw_textf(font, al_map_rgb(255, 255, 255), 1280, 200, ALLEGRO_ALIGN_CENTRE, "Pot: $%d",  pot_total);
+    al_draw_textf(font, al_map_rgb(255, 255, 255), 1280, 200, ALLEGRO_ALIGN_CENTRE, "Pot: $%d",  community.total_pot);
 
     //display button position
     if (sb_pos == 1){
@@ -484,7 +505,7 @@ bool name_change(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FON
 }
 
 //get the raise amount from the player
-bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], char* player_name, ALLEGRO_BITMAP* card_back, ALLEGRO_FONT* player_font, int round, ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* label_font,ALLEGRO_FONT* font, int max_amount, int &call_amount, int &pot_total, int sb_pos, ALLEGRO_SAMPLE* sample){
+bool get_raise_amount(Players players[], Community &community, ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* main_card_array[DECK_SIZE], char* player_name, ALLEGRO_BITMAP* card_back, ALLEGRO_FONT* player_font, int round, ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* label_font,ALLEGRO_FONT* font, int max_amount, int &call_amount, int sb_pos, ALLEGRO_SAMPLE* sample, int int_card_array[DECK_SIZE], int ties_array[NUMBER_OF_PLAYERS], int wins_array[NUMBER_OF_PLAYERS]){
     
     if (max_amount == 0){
         return false;
@@ -496,23 +517,18 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* d
 
     while (true){
 
-        al_clear_to_color(bgColour);
-        display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
-        display_hands(players, community, main_card_array, card_back, round);
-        display_chips(players, font, player_font);
-        display_action(players, label_font);
 
+        display_all(players, community, main_card_array, card_back, font, label_font, player_font, player_name, sb_pos, call_amount, round);
         al_draw_filled_rounded_rectangle(1850, 1130, 2150, 1300, 15, 15, al_map_rgb(23,55,23));
         al_draw_text(label_font, al_map_rgb(255, 255, 255), 2000, 1130, ALLEGRO_ALIGN_CENTRE,message);
-
         al_draw_filled_rounded_rectangle(1870, 1200, 2130, 1285, 10, 10, al_map_rgb(0,0,128));
         al_draw_textf(label_font, al_map_rgb(255, 255, 255), 2000, 1215, ALLEGRO_ALIGN_CENTRE, "$%s_", input);
+        al_flip_display();
 
         al_wait_for_event(event_queue, &ev);
-        al_flip_display();
         
         if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
-            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false, players);
+            end_game(display, card_back, main_card_array, event_queue, player_font, font, label_font, sample, false, players, int_card_array, community, ties_array, wins_array);
 
         }
         //check for aleggro display close or escape key press to exit the function
@@ -537,17 +553,9 @@ bool get_raise_amount(Players players[], Community community, ALLEGRO_DISPLAY* d
             }
             
             call_amount += entered_amount;
-            int to_pay = call_amount - players[0].raise_amount;
-            players[0].chips -= to_pay;
-            pot_total += to_pay;
-            players[0].raise_amount = call_amount;
-            players[0].called += to_pay;
+            add_to_pot(players, community, 0, call_amount);
 
-            al_clear_to_color(bgColour);
-            display_background(players ,font, label_font, player_name, pot_total, sb_pos, call_amount);
-            display_hands(players, community, main_card_array, card_back, round);
-            display_chips(players, font, player_font);
-            display_action(players, label_font);
+            display_all(players, community, main_card_array, card_back, font, label_font, player_font, player_name, sb_pos, call_amount, round);
             al_flip_display();
 
             return true;
@@ -606,24 +614,23 @@ void display_action(Players player[], ALLEGRO_FONT *Label_font){
     const float chip_y[NUMBER_OF_PLAYERS] = {1325.0f, 1040.0f, 440.0f, 440.0f, 1040.0f};
 
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-        if (player[i].folded == false && player[i].out == false && player[i].called != 0){
-            char call_amount_str[10];
-            snprintf(call_amount_str, sizeof(call_amount_str), "%d$", player[i].called);
-            al_draw_text(Label_font, al_map_rgb(255, 255, 255), chip_x[i], chip_y[i], 0, call_amount_str);
+        if (player[i].folded == false && player[i].out == false && player[i].raise_amount != 0){
+            char raise_amount_str[10];
+            snprintf(raise_amount_str, sizeof(raise_amount_str), "%d$", player[i].raise_amount);
+            al_draw_text(Label_font, al_map_rgb(255, 255, 255), chip_x[i], chip_y[i], 0, raise_amount_str);
         }
     }
 }
 
-void display_all(Players players[], Community community, ALLEGRO_BITMAP *main_card_array[], ALLEGRO_BITMAP *card_back, ALLEGRO_FONT *font, ALLEGRO_FONT *label_font, ALLEGRO_FONT *player_font, const char *player_name, int pot_total, int sb_pos, int call_amount, int round){
+void display_all(Players players[], Community community, ALLEGRO_BITMAP *main_card_array[], ALLEGRO_BITMAP *card_back, ALLEGRO_FONT *font, ALLEGRO_FONT *label_font, ALLEGRO_FONT *player_font, const char *player_name, int sb_pos, int call_amount, int round){
     al_clear_to_color(bgColour);
-    display_background(players, font, label_font, player_name, pot_total, sb_pos, call_amount);
+    display_background(players, font, label_font, player_name, community, sb_pos, call_amount);
     display_hands(players, community, main_card_array, card_back, round);
     display_chips(players, font, player_font);
     display_action(players, label_font);
-    al_flip_display();
 }
 
-bool custom_wait(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT &ev, float wait_time){
+bool custom_wait(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT &ev, float wait_time, bool skipable){
     //wait one second between player turns, but let the player close the display
     float end_time = al_get_time() + wait_time;
     while (true){
@@ -634,6 +641,11 @@ bool custom_wait(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT &ev, float wait
         if (al_wait_for_event_timed(event_queue, &ev, remaining)){
             if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
                 return false;
+            }
+        }
+        if (ev.type == ALLEGRO_EVENT_KEY_DOWN && skipable){
+                if (ev.keyboard.keycode == ALLEGRO_KEY_ENTER){
+                    break;
             }
         }
     }
