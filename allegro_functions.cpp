@@ -176,6 +176,27 @@ bool button_pressed(ALLEGRO_EVENT event, int button_x, int button_y, int button_
     return false;
 }
 
+bool lose_screen(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT &ev, ALLEGRO_FONT* font){
+    // Keep showing the loss prompt until the player restarts or closes the window.
+    while (true){
+        al_clear_to_color(bgColour);
+        al_draw_text(font, al_map_rgb(255, 255, 255), SCREEN_W / 2, 400,
+            ALLEGRO_ALIGN_CENTRE, "You ran out of chips!");
+        al_draw_filled_rounded_rectangle(880, 640, 1680, 800, 30, 30, al_map_rgb(0, 0, 128));
+        al_draw_text(font, al_map_rgb(255, 255, 255), SCREEN_W / 2, 690,
+            ALLEGRO_ALIGN_CENTRE, "Restart with $1000");
+        al_flip_display();
+
+        al_wait_for_event(event_queue, &ev);
+        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+            return false;
+        }
+        if (button_pressed(ev, 880, 640, 1680, 800)){
+            return true;
+        }
+    }
+}
+
 //start the game on the main screen
 int title_screen(Players players[], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font, char *player_name){
     
@@ -224,24 +245,46 @@ int title_screen(Players players[], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EV
 }
 
 int option_screen(Players players[], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT ev, ALLEGRO_FONT* font){
-    
-    //set screen and create the start buttons
-    al_clear_to_color(bgColour);
+    ALLEGRO_MIXER *mixer = al_get_default_mixer();
+    if (!mixer){
+        printf("Failed to get the default audio mixer.\n");
+        return 0;
+    }
 
-    al_draw_filled_rounded_rectangle(1080, 400, 1480, 580, 30, 30, al_map_rgb(0,0,128));
-    al_draw_text(font, al_map_rgb(255, 255, 255), 1280, 450, ALLEGRO_ALIGN_CENTRE, "Change Name");
+    const int slider_x = 900;
+    const int slider_top = 400;
+    const int slider_bottom = 1000;
+    float volume = al_get_mixer_gain(mixer);
+    bool dragging_volume = false;
 
-    al_draw_filled_rounded_rectangle(1080, 640, 1480, 820, 30, 30, al_map_rgb(0,0,128));
-    al_draw_text(font, al_map_rgb(255, 255, 255), 1280, 690, ALLEGRO_ALIGN_CENTRE, "Reset Game");
-
-    al_draw_filled_rounded_rectangle(1080, 840, 1480, 1060, 30, 30, al_map_rgb(0,0,128));
-    al_draw_text(font, al_map_rgb(255, 255, 255), 1280, 930, ALLEGRO_ALIGN_CENTRE, " Back");
-    
-    al_flip_display();
-
-    //check to see if the button is pressed or if the display is closed
     while (true){
+        al_clear_to_color(bgColour);
+        al_draw_filled_rounded_rectangle(1080, 400, 1480, 580, 30, 30, al_map_rgb(0,0,128));
+        al_draw_text(font, al_map_rgb(255, 255, 255), 1280, 450, ALLEGRO_ALIGN_CENTRE, "Change Name");
+
+        al_draw_filled_rounded_rectangle(1080, 610, 1480, 790, 30, 30, al_map_rgb(0,0,128));
+        al_draw_text(font, al_map_rgb(255, 255, 255), 1280,
+            610 + (180 - al_get_font_line_height(font)) / 2, ALLEGRO_ALIGN_CENTRE, "Reset Game");
+
+        al_draw_filled_rounded_rectangle(1080, 820, 1480, 1000, 30, 30, al_map_rgb(0,0,128));
+        al_draw_text(font, al_map_rgb(255, 255, 255), 1280,
+            820 + (180 - al_get_font_line_height(font)) / 2, ALLEGRO_ALIGN_CENTRE, "Back");
+
+        al_draw_textf(font, al_map_rgb(255, 255, 255), slider_x, 330, ALLEGRO_ALIGN_CENTRE,
+            "Music Volume: %d%%", (int)(volume * 100 + 0.5f));
+        int volume_y = slider_bottom - (int)((slider_bottom - slider_top) * volume);
+        al_draw_filled_rounded_rectangle(slider_x - 8, slider_top, slider_x + 8, slider_bottom,
+            8, 8, al_map_rgb(70, 70, 70));
+        al_draw_filled_rounded_rectangle(slider_x - 8, volume_y, slider_x + 8, slider_bottom,
+            8, 8, al_map_rgb(0, 0, 128));
+        al_draw_filled_circle(slider_x, volume_y, 16, al_map_rgb(255, 255, 255));
+        al_flip_display();
+
         al_wait_for_event(event_queue, &ev);
+
+        if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
+            return 0;
+        }
 
         //Change name
         if (button_pressed(ev, 1080, 400, 1480, 580)){
@@ -249,7 +292,7 @@ int option_screen(Players players[], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_E
         }
 
         //reset game button
-        else if(button_pressed(ev, 1080, 640, 1480, 820)){
+        else if(button_pressed(ev, 1080, 610, 1480, 790)){
                 FILE* file = fopen("assets/chip_counts.txt", "w");
                 if (file) {
                     for (int i = 0; i < NUMBER_OF_PLAYERS; i++) {
@@ -264,11 +307,38 @@ int option_screen(Players players[], ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_E
         }
         
         // back button
-        else if (button_pressed(ev,1080, 840, 1480, 1060)){
+        else if (button_pressed(ev,1080, 820, 1480, 1000)){
             return 3;
         }
-        else if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
-            return 0;
+
+        bool update_volume = false;
+        if (ev.type == ALLEGRO_EVENT_MOUSE_BUTTON_DOWN &&
+            ev.mouse.x >= slider_x - 25 && ev.mouse.x <= slider_x + 25 &&
+            ev.mouse.y >= slider_top - 15 && ev.mouse.y <= slider_bottom + 15){
+            dragging_volume = true;
+            update_volume = true;
+        }
+        else if (ev.type == ALLEGRO_EVENT_MOUSE_AXES && dragging_volume){
+            update_volume = true;
+        }
+        else if (ev.type == ALLEGRO_EVENT_MOUSE_BUTTON_UP && dragging_volume){
+            update_volume = true;
+            dragging_volume = false;
+        }
+
+        if (update_volume){
+            int mouse_y = ev.mouse.y;
+            if (mouse_y < slider_top){
+                mouse_y = slider_top;
+            }
+            else if (mouse_y > slider_bottom){
+                mouse_y = slider_bottom;
+            }
+
+            volume = (float)(slider_bottom - mouse_y) / (slider_bottom - slider_top);
+            if (!al_set_mixer_gain(mixer, volume)){
+                printf("Failed to change music volume.\n");
+            }
         }
     }
 }
@@ -606,19 +676,52 @@ void display_bot_hands(Players players[], ALLEGRO_BITMAP *main_card_array[]){
     }
 }
 
-//show raise amount
+//Show each player's most recent action.
 void display_action(Players player[], ALLEGRO_FONT *Label_font){
 
-    //taken from chip position for each player and subtract 100 from y
     const float chip_x[NUMBER_OF_PLAYERS] = {1032.5f, 202.0f, 362.0f, 2046.0f, 2206.0f};
     const float chip_y[NUMBER_OF_PLAYERS] = {1325.0f, 1040.0f, 440.0f, 440.0f, 1040.0f};
 
     for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
-        if (player[i].folded == false && player[i].out == false && player[i].raise_amount != 0){
-            char raise_amount_str[10];
-            snprintf(raise_amount_str, sizeof(raise_amount_str), "%d$", player[i].raise_amount);
-            al_draw_text(Label_font, al_map_rgb(255, 255, 255), chip_x[i], chip_y[i], 0, raise_amount_str);
+        if (player[i].out || player[i].action_played < 0){
+            continue;
         }
+
+        char action_message[32];
+        switch (player[i].action_played){
+            case 0:
+                snprintf(action_message, sizeof(action_message), "Fold");
+                break;
+            case 1:
+                snprintf(action_message, sizeof(action_message), "Check");
+                break;
+            case 2:
+                snprintf(action_message, sizeof(action_message), "Called $%d", player[i].raise_amount);
+                break;
+            case 3:
+                snprintf(action_message, sizeof(action_message), "Raised by $%d", player[i].last_action_amount);
+                break;
+            default:
+                continue;
+        }
+
+        al_draw_text(Label_font, al_map_rgb(255, 255, 255), chip_x[i], chip_y[i],
+            ALLEGRO_ALIGN_CENTRE, action_message);
+    }
+}
+
+void display_winner(int winner, const char *player_name, ALLEGRO_FONT *font){
+    if (winner == 0){
+        al_draw_textf(font, al_map_rgb(255, 215, 0), SCREEN_W / 2, 70,
+            ALLEGRO_ALIGN_CENTRE, "%s wins!", player_name);
+    }
+    else if (winner > 0 && winner < NUMBER_OF_PLAYERS){
+        al_draw_textf(font, al_map_rgb(255, 215, 0), SCREEN_W / 2, 70,
+            ALLEGRO_ALIGN_CENTRE, "Bot %d wins!", winner);
+    }
+    else{
+        al_draw_text(font, al_map_rgb(255, 215, 0), SCREEN_W / 2, 70,
+            ALLEGRO_ALIGN_CENTRE, "Split pot!");
     }
 }
 
@@ -630,7 +733,7 @@ void display_all(Players players[], Community community, ALLEGRO_BITMAP *main_ca
     display_action(players, label_font);
 }
 
-bool custom_wait(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT &ev, float wait_time, bool skipable){
+bool custom_wait(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT &ev, float wait_time, bool skipable, Players players[], ALLEGRO_FONT* font, char player_name[256]){
     //wait one second between player turns, but let the player close the display
     float end_time = al_get_time() + wait_time;
     while (true){
@@ -641,6 +744,15 @@ bool custom_wait(ALLEGRO_EVENT_QUEUE *event_queue, ALLEGRO_EVENT &ev, float wait
         if (al_wait_for_event_timed(event_queue, &ev, remaining)){
             if (ev.type == ALLEGRO_EVENT_DISPLAY_CLOSE){
                 return false;
+            }
+            if (button_pressed(ev, 2305, 50, 2535, 150)){
+                int menu_selection = option_screen(players, event_queue, ev, font);
+                if (menu_selection == 0){
+                    return false;
+                }
+                if (menu_selection == 1 && !name_change(event_queue, ev, font, player_name)){
+                    return false;
+                }
             }
         }
         if (ev.type == ALLEGRO_EVENT_KEY_DOWN && skipable){

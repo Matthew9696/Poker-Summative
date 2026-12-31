@@ -63,7 +63,7 @@ int main(int argc, char **argv){
         }
         if (option_selected == 2){
             start_of_hand(players, call_amount, sb_pos, main_card_array, community, int_card_array, card_pointer, loses);
-            end_of_hand(players, community, event_queue, ev, int_card_array, call_amount, sb_pos, play_pos, in_hand, round, card_pointer, ties_array, wins_array);
+            end_of_hand(players, community, event_queue, ev, int_card_array, call_amount, sb_pos, play_pos, in_hand, round, card_pointer, ties_array, wins_array, font, player_name);
             for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
                 players[i].chips = 1000;
             }
@@ -78,11 +78,56 @@ int main(int argc, char **argv){
 
         //per hand setup
         if (!start_of_hand(players, call_amount, sb_pos, main_card_array, community, int_card_array, card_pointer, loses)){
+            if (players[0].chips <= 0 && lose_screen(event_queue, ev, font)){
+                // Reset every player's bankroll and clear the completed hand before restarting.
+                for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+                    players[i].chips = 1000;
+                    players[i].card1_index = -1;
+                    players[i].card2_index = -1;
+                    players[i].hand_type = -1;
+                    players[i].action_played = -1;
+                    players[i].last_action_amount = 0;
+                    players[i].raise_amount = 0;
+                    players[i].total_bet = 0;
+                    players[i].folded = false;
+                    players[i].out = false;
+                    for (int j = 0; j < 5; j++){
+                        players[i].hand_values[j] = -1;
+                    }
+                }
+                for (int i = 0; i < 5; i++){
+                    community.card_index[i] = -1;
+                }
+                community.total_pot = 0;
+                for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+                    community.side_pots[i] = 0;
+                    ties_array[i] = 0;
+                    wins_array[i] = 0;
+                }
+
+                card_pointer = 0;
+                round = 0;
+                prev_action = 0;
+                call_amount = 0;
+                loses = 0;
+                folds = 0;
+                sb_pos = rand() % NUMBER_OF_PLAYERS;
+                play_pos = (sb_pos + 2) % NUMBER_OF_PLAYERS;
+                in_hand = true;
+                continue;
+            }
+            // The player did not choose to restart, or the game ended for another reason.
             running = false;
             break;
         }
 
         while(in_hand){
+            if (round > 0){
+                for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+                    players[i].action_played = -1;
+                    players[i].last_action_amount = 0;
+                }
+            }
 
             //start at utg if preflop, else start at sb and do bot actions for each bot until the player, then wait for the player's action, then continue with the rest of the bots.
             int turn = 0;
@@ -107,7 +152,7 @@ int main(int argc, char **argv){
 
                 //only wait if the player hasn't folded
                 if (players[(play_pos + 1) % NUMBER_OF_PLAYERS].folded == false && players[(play_pos + 1) % NUMBER_OF_PLAYERS].out == false){
-                    if (!custom_wait(event_queue, ev, 1.0, false)){
+                    if (!custom_wait(event_queue, ev, 1.0, false, players, font, player_name)){
                         in_hand = false;
                         running = false;
                         break;
@@ -174,17 +219,23 @@ int main(int argc, char **argv){
             break;
         }
 
+        for (int i = 0; i < NUMBER_OF_PLAYERS; i++){
+            players[i].hand_type = check_hand_type(int_card_array, players, community, i);
+        }
+        int winner = get_winner(players, ties_array, wins_array);
+
         //manually display everything so that you can see bot hands
         display_all(players, community, main_card_array, card_back, font, label_font, player_font, player_name, sb_pos, call_amount, round);
         display_bot_hands(players, main_card_array);
+        display_winner(winner, player_name, font);
 
         //small text to tell the player to press enter to start a new hand: set it to 90
-        al_draw_text(font, al_map_rgba_f(1.0f, 1.0f, 1.0f, 0.9f), 1280, 100, ALLEGRO_ALIGN_CENTRE, "Press Enter to start a new hand");
+        al_draw_text(font, al_map_rgba_f(1.0f, 1.0f, 1.0f, 0.9f), 1280, 135, ALLEGRO_ALIGN_CENTRE, "Press Enter to start a new hand");
 
         al_flip_display();
 
         //handle end of hand logic
-        if (!end_of_hand(players, community, event_queue, ev, int_card_array, call_amount, sb_pos, play_pos, in_hand, round, card_pointer, ties_array, wins_array)){
+        if (!end_of_hand(players, community, event_queue, ev, int_card_array, call_amount, sb_pos, play_pos, in_hand, round, card_pointer, ties_array, wins_array, font, player_name)){
             running = false;
             break;
         }
